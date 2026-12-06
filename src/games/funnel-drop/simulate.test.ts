@@ -1,23 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { BALL_R, FIELD_H, halfWidthAt, pegXAt, simulateFunnel } from './simulate';
+import { BALL_R, FIELD_H, pegXAt, simulateFunnel } from './simulate';
 
-describe('halfWidthAt', () => {
-  it('아래로 갈수록 좁아진다', () => {
-    let prev = halfWidthAt(0);
-    for (let y = 0.1; y <= FIELD_H; y += 0.1) {
-      const hw = halfWidthAt(y);
-      expect(hw).toBeLessThan(prev);
-      prev = hw;
+import { courseAt, generateCourse } from './course';
+import { mulberry32 } from '../../domain/rng';
+
+describe('랜덤 깔때기', () => {
+  it('시드에 따라 중심선과 폭이 달라지고 같은 시드는 그대로 재현된다', () => {
+    const make = (seed: number) => generateCourse(mulberry32(seed));
+    expect(make(1)).toEqual(make(1));
+    expect(make(1)[30].center).not.toBe(make(2)[30].center);
+    expect(make(1)[30].halfWidth).not.toBe(make(2)[30].halfWidth);
+  });
+
+  it('벽이 화면 안에서 좁아지며 출구와 이동 장애물 옆에 공이 지날 공간이 있다', () => {
+    for (let seed = 0; seed < 32; seed++) {
+      const { course, pegs } = simulateFunnel(4, seed);
+      let previous = 1;
+      for (const { center, halfWidth } of course) {
+        expect(center - halfWidth).toBeGreaterThan(0);
+        expect(center + halfWidth).toBeLessThan(1);
+        expect(halfWidth).toBeLessThanOrEqual(previous);
+        expect(halfWidth).toBeGreaterThan(BALL_R);
+        previous = halfWidth;
+      }
+      expect(courseAt(course, -1)).toEqual(course[0]);
+      expect(courseAt(course, FIELD_H + 1)).toEqual(course.at(-1));
+      for (const peg of pegs) {
+        const { center, halfWidth } = courseAt(course, peg.y);
+        expect(halfWidth - Math.abs(peg.x - center) - peg.amp - peg.r).toBeGreaterThanOrEqual(2 * BALL_R - 1e-9);
+      }
     }
-  });
-
-  it('출구는 공 하나가 지나갈 만큼은 열려 있다', () => {
-    expect(halfWidthAt(FIELD_H)).toBeGreaterThan(BALL_R);
-  });
-
-  it('범위를 벗어난 y 도 처리한다', () => {
-    expect(halfWidthAt(-1)).toBe(halfWidthAt(0));
-    expect(halfWidthAt(FIELD_H + 1)).toBe(halfWidthAt(FIELD_H));
   });
 });
 
@@ -36,6 +48,14 @@ describe('simulateFunnel', () => {
       Array.from({ length: 40 }, (_, s) => simulateFunnel(6, s + 1).ranking[0]),
     );
     expect(firsts.size).toBeGreaterThan(1);
+  });
+
+  it('첫 탈출 공이 그 판의 출구 중심에 멈춘다', () => {
+    for (let seed = 0; seed < 32; seed++) {
+      const { course, frames, exitAt, ranking } = simulateFunnel(6, seed);
+      const first = ranking[0];
+      expect(frames[exitAt[first]].balls[first].x).toBe(course.at(-1)!.center);
+    }
   });
 
   it('ranking 은 전원을 한 번씩 담은 순열이다', () => {
@@ -68,14 +88,14 @@ describe('simulateFunnel', () => {
   });
 
   it('깔때기 안에 있는 동안 벽을 뚫지 않는다', () => {
-    const { frames, exitAt } = simulateFunnel(10, 20260806);
+    const { frames, exitAt, course } = simulateFunnel(10, 20260806);
     frames.forEach((f, i) => {
       f.balls.forEach((b, ball) => {
         if (exitAt[ball] >= 0 && i >= exitAt[ball]) return; // 나간 공은 자유낙하
         if (b.y < 0 || b.y > FIELD_H) return; // 입구 위·출구 아래는 벽이 없다
-        const hw = halfWidthAt(b.y);
-        expect(b.x).toBeGreaterThan(0.5 - hw - 0.02);
-        expect(b.x).toBeLessThan(0.5 + hw + 0.02);
+        const { center, halfWidth: hw } = courseAt(course, b.y);
+        expect(b.x).toBeGreaterThan(center - hw - 0.02);
+        expect(b.x).toBeLessThan(center + hw + 0.02);
       });
     });
   });
