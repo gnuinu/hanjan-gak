@@ -1,30 +1,20 @@
-import {
-  BALL_R,
-  FIELD_H,
-  type FunnelFrame,
-  type FunnelResult,
-} from './simulate';
+import { BALL_R, FIELD_H, type FunnelResult } from './simulate';
 
-export function frontPair(frame: FunnelFrame): number[] {
-  return frame.balls
-    .map((_, i) => i)
-    .sort((a, b) => frame.balls[b].y - frame.balls[a].y)
-    .slice(0, 2);
-}
-
-// Walk back from the actual crossing. An early tussle followed by a runaway
-// finish shouldn't trigger slow motion, nor should a single coincident frame.
 export function closeFinish(
   sim: Pick<FunnelResult, 'exitAt' | 'ranking' | 'frames'>,
 ) {
-  const end = sim.exitAt[sim.ranking[0]];
+  const [a, b] = sim.ranking.slice(-2);
+  const end = sim.exitAt[a];
+  const previousExit =
+    sim.ranking.length > 2
+      ? sim.exitAt[sim.ranking[sim.ranking.length - 3]]
+      : 0;
   let start = end;
-  while (start > Math.max(0, end - 32)) {
-    const frame = sim.frames[start - 1];
-    const [a, b] = frontPair(frame);
+  while (start > Math.max(previousExit, end - 32)) {
+    const { balls } = sim.frames[start - 1];
     if (
-      frame.balls[b].y < FIELD_H * 0.74 ||
-      frame.balls[a].y - frame.balls[b].y > 5 * BALL_R
+      Math.min(balls[a].y, balls[b].y) < FIELD_H * 0.74 ||
+      Math.abs(balls[a].y - balls[b].y) > 5 * BALL_R
     )
       break;
     start--;
