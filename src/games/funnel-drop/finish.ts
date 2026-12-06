@@ -37,6 +37,8 @@ export function playbackFrame(
   ticks: number,
   finish: ReturnType<typeof closeFinish>,
 ): number {
+  // A browser frame can be timestamped just before the effect sampled performance.now().
+  if (ticks <= 0) return 0;
   if (!finish || ticks <= finish.start) return ticks;
   const duration = (finish.end - finish.start) * 3;
   const elapsed = ticks - finish.start;

@@ -36,6 +36,13 @@ describe('close finish playback', () => {
     });
   });
 
+  it('starts at frame zero when the first rAF timestamp predates setup', () => {
+    for (const finish of [null, { start: 100, end: 124 }]) {
+      expect(playbackFrame(-0.48, finish)).toBe(0);
+      expect(playbackFrame(0.48, finish)).toBe(0.48);
+    }
+  });
+
   it('keeps ordinary playback and crosses both speed boundaries continuously', () => {
     const finish = { start: 100, end: 124 };
     expect(playbackFrame(110, null)).toBe(110);
