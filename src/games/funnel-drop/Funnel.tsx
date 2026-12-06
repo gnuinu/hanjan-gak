@@ -1,67 +1,88 @@
+import type { CourseSlice } from './course';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import type { GameProps } from '../../domain/game';
-import { BALL_R, FIELD_H, halfWidthAt, pegXAt, simulateFunnel } from './simulate';
+import { BALL_R, FIELD_H, pegXAt, simulateFunnel } from './simulate';
+import { closeFinish, frontPair, playbackFrame } from './finish';
 import { Countdown } from '../../ui/Countdown';
 import { sfx } from '../../ui/feedback';
 import './funnel.css';
 
-// 시뮬레이션 좌표(가로 1, 세로 FIELD_H)를 그대로 100배 해서 그린다.
-// x·y 배율이 같아야 공이 타원으로 찌그러지지 않는다.
 const S = 100;
 const VIEW_H = FIELD_H * S;
-const PAD_TOP = 8; // 입구 위에서 떨어지는 공이 보이도록 띄운 여백
-const PAD_BOT = 7; // 출구에 멈춰 선 공이 잘리지 않도록
-const WALL_STEPS = 60;
+const PAD_BOT = 8;
+const WIDE = '(min-aspect-ratio: 6/5)';
 
-/** 깔때기 한쪽 벽을 따라가는 점들 */
-function wallPoints(side: -1 | 1): string {
-  const pts: string[] = [];
-  for (let i = 0; i <= WALL_STEPS; i++) {
-    const y = (i / WALL_STEPS) * FIELD_H;
-    const x = 0.5 + side * halfWidthAt(y);
-    pts.push(`${(x * S).toFixed(2)},${(y * S).toFixed(2)}`);
-  }
-  return pts.join(' ');
+function trackPaths(course: CourseSlice[]) {
+  const points = (side: number) =>
+    course.map(
+      ({ center, halfWidth }, i) =>
+        `${(center + side * halfWidth) * S},${(i / (course.length - 1)) * VIEW_H}`,
+    );
+  const left = points(-1);
+  const right = points(1);
+  return {
+    left: left.join(' '),
+    right: right.join(' '),
+    centerLine: points(0).join(' '),
+    surface: [...left, ...right.reverse()].join(' '),
+  };
 }
 
 export function FunnelDrop({ players, seed, onFinish }: GameProps) {
-  const sim = useMemo(() => simulateFunnel(players.length, seed), [players.length, seed]);
-
+  const sim = useMemo(
+    () => simulateFunnel(players.length, seed),
+    [players.length, seed],
+  );
+  const { left, right, centerLine, surface } = useMemo(
+    () => trackPaths(sim.course),
+    [sim.course],
+  );
+  const exit = sim.course[sim.course.length - 1];
+  const reducedMotion = useReducedMotion();
+  const finish = useMemo(
+    () => (reducedMotion ? null : closeFinish(sim)),
+    [sim, reducedMotion],
+  );
+  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
   const [phase, setPhase] = useState<'ready' | 'running' | 'done'>('ready');
-  const [frame, setFrame] = useState(0);
-  const raf = useRef(0);
+  const [position, setPosition] = useState(0);
   const lastHitFrame = useRef(-1);
+
+  useEffect(() => {
+    const query = window.matchMedia(WIDE);
+    const update = () => setWide(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     if (phase !== 'running') return;
     const startedAt = performance.now();
+    let raf: number;
     const step = (now: number) => {
-      const i = Math.floor(((now - startedAt) / 1000) * 60);
-      if (i >= sim.frames.length - 1) {
-        setFrame(sim.frames.length - 1);
+      const next = playbackFrame((now - startedAt) * 0.06, finish);
+      const last = sim.frames.length - 1;
+      if (next >= last) {
+        setPosition(last);
         setPhase('done');
         sfx.reveal();
         return;
       }
-      setFrame(i);
-      raf.current = requestAnimationFrame(step);
+      setPosition(next);
+      raf = requestAnimationFrame(step);
     };
-    raf.current = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf.current);
-  }, [phase, sim.frames.length]);
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [phase, sim, finish]);
 
-  // 페그에 부딪힐 때 딱딱 소리. 매 프레임 울리면 시끄러우니 솎아낸다.
+  const frame = Math.floor(position);
   useEffect(() => {
-    if (phase !== 'running') return;
-    if (!sim.frames[frame]?.hits.length) return;
+    if (phase !== 'running' || !sim.frames[frame].hits.length) return;
     if (frame - lastHitFrame.current < 8) return;
     lastHitFrame.current = frame;
     sfx.tap();
-  }, [frame, phase, sim.frames]);
-
-  const loserIndex = sim.ranking[0];
-  const current = sim.frames[frame] ?? sim.frames[0];
-  const hitSet = new Set(current.hits);
+  }, [frame, phase, sim]);
 
   if (phase === 'ready') {
     return (
@@ -73,89 +94,195 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
     );
   }
 
-  const walls = { left: wallPoints(-1), right: wallPoints(1) };
+  const current = sim.frames[frame];
+  const next = sim.frames[Math.min(frame + 1, sim.frames.length - 1)];
+  const impactAge = new Map<number, number>();
+  if (!reducedMotion) {
+    for (let f = Math.max(0, frame - 9); f <= frame; f++) {
+      for (const peg of sim.frames[f].hits) impactAge.set(peg, position - f);
+    }
+  }
+  const duel =
+    finish !== null && position >= finish.start && position < finish.end;
+  const loserIndex = sim.ranking[0];
+  const crossed =
+    sim.exitAt[loserIndex] >= 0 && frame >= sim.exitAt[loserIndex];
+  const pair = crossed ? sim.ranking.slice(0, 2) : frontPair(current);
+  const padTop =
+    Math.ceil((BALL_R - Math.min(...sim.frames[0].balls.map((b) => b.y))) * S) +
+    1;
+  const length = VIEW_H + padTop + PAD_BOT;
+  // Keep the first finisher visible when balls overlap at the exit.
+  const order = crossed ? [...sim.ranking].reverse() : players.map((_, i) => i);
 
   return (
-    <div className="stage">
+    <div className={`stage fn-stage ${duel ? 'is-duel' : ''}`}>
       <div className="stage__head">
         <span className="muted">🫗 깔때기</span>
         <span className="topbar__spacer" />
-        <span className="mono muted">
-          {phase === 'done'
-            ? `${players[loserIndex].name} 탈출!`
-            : `${Math.round((frame / sim.frames.length) * 100)}%`}
+        <span className="mono fn__status">
+          {crossed
+            ? `첫 탈출 · ${players[loserIndex].name} 벌칙`
+            : duel
+              ? '출구 접전 · ⅓배속'
+              : `${Math.round((frame / sim.frames.length) * 100)}%`}
         </span>
       </div>
 
       <div className="stage__body fn">
         <svg
           className="fn__svg"
-          viewBox={`0 ${-PAD_TOP} ${S} ${VIEW_H + PAD_TOP + PAD_BOT}`}
-          preserveAspectRatio="xMidYMid meet"
+          viewBox={wide ? `0 0 ${length} ${S}` : `0 ${-padTop} ${S} ${length}`}
         >
           <defs>
-            <linearGradient id="fn-wall" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--line)" />
-              <stop offset="100%" stopColor="var(--amber)" />
+            <linearGradient id="fn-track" x2="0" y2="1">
+              <stop stopColor="#193340" />
+              <stop offset=".6" stopColor="#112536" />
+              <stop offset="1" stopColor="#313024" />
             </linearGradient>
+            <pattern
+              id="fn-dots"
+              width="4"
+              height="4"
+              patternUnits="userSpaceOnUse"
+            >
+              <circle cx="2" cy="2" r=".16" fill="#92bcc4" />
+            </pattern>
           </defs>
-
-          {/* 깔때기 벽 */}
-          <polyline className="fn__wall" points={walls.left} stroke="url(#fn-wall)" />
-          <polyline className="fn__wall" points={walls.right} stroke="url(#fn-wall)" />
-
-          {/* 출구 표시 */}
-          <line
-            className="fn__exit"
-            x1={(0.5 - halfWidthAt(FIELD_H)) * S}
-            y1={VIEW_H}
-            x2={(0.5 + halfWidthAt(FIELD_H)) * S}
-            y2={VIEW_H}
-          />
-
-          {/* 장애물 */}
-          {sim.pegs.map((peg, i) => (
-            <circle
-              key={i}
-              className={`fn__peg ${hitSet.has(i) ? 'is-hit' : ''}`}
-              cx={pegXAt(peg, frame) * S}
-              cy={peg.y * S}
-              r={peg.r * S}
+          <g
+            transform={
+              wide ? `translate(${padTop} 100) rotate(-90)` : undefined
+            }
+          >
+            <polygon points={surface} fill="url(#fn-track)" />
+            <polygon points={surface} fill="url(#fn-dots)" />
+            <polyline points={centerLine} className="fn__center" />
+            <polyline className="fn__wall" points={left} />
+            <polyline className="fn__wall" points={right} />
+            <line
+              className="fn__exit"
+              x1={(exit.center - exit.halfWidth) * S}
+              y1={VIEW_H}
+              x2={(exit.center + exit.halfWidth) * S}
+              y2={VIEW_H}
             />
-          ))}
 
-          {/* 공 */}
-          {players.map((p, i) => {
-            const b = current.balls[i];
-            const out = sim.exitAt[i] >= 0 && frame >= sim.exitAt[i];
-            const isLoser = phase === 'done' && i === loserIndex;
-            return (
-              <g key={p.id} className={`fn__ball ${isLoser ? 'is-loser' : ''}`}>
-                <circle
-                  cx={b.x * S}
-                  cy={b.y * S}
-                  r={BALL_R * S}
-                  fill={p.color}
+            {sim.pegs.map((peg, i) => {
+              const x = pegXAt(peg, position) * S;
+              const y = peg.y * S;
+              const age = impactAge.get(i);
+              return (
+                <g key={i}>
+                  {age !== undefined && (
+                    <circle
+                      className="fn__impact"
+                      cx={x}
+                      cy={y}
+                      r={peg.r * S + age * 0.32}
+                      opacity={1 - age / 10}
+                    />
+                  )}
+                  {peg.amp > 0 && (
+                    <line
+                      className="fn__rail"
+                      x1={(peg.x - peg.amp) * S}
+                      x2={(peg.x + peg.amp) * S}
+                      y1={y}
+                      y2={y}
+                    />
+                  )}
+                  <circle
+                    className={`fn__peg ${peg.amp ? 'is-moving' : ''} ${peg.bumper ? 'is-bumper' : ''} ${current.hits.includes(i) ? 'is-hit' : ''}`}
+                    cx={x}
+                    cy={y}
+                    r={peg.r * S}
+                  />
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={peg.r * S * 0.33}
+                    fill={peg.amp ? '#8ee6d0' : '#b2c5d0'}
+                  />
+                </g>
+              );
+            })}
+
+            {order.map((i) => {
+              const p = players[i];
+              const b = current.balls[i];
+              const t = position - frame;
+              const x = (b.x + t * (next.balls[i].x - b.x)) * S;
+              const y = (b.y + t * (next.balls[i].y - b.y)) * S;
+              const out = sim.exitAt[i] >= 0 && frame >= sim.exitAt[i];
+              const isLoser = crossed && i === loserIndex;
+              const trail =
+                reducedMotion || out
+                  ? []
+                  : [12, 9, 6, 3].map((offset) => {
+                      const point =
+                        sim.frames[Math.max(0, frame - offset)].balls[i];
+                      return `${point.x * S},${point.y * S}`;
+                    });
+              return (
+                <g
+                  key={p.id}
+                  className={`fn__ball ${isLoser ? 'is-loser' : ''}`}
                   opacity={out && !isLoser ? 0.35 : 1}
-                />
-                <text x={b.x * S} y={b.y * S + 1.4} className="fn__ball-emoji">
-                  {p.emoji}
-                </text>
-              </g>
-            );
-          })}
+                >
+                  {trail.length > 0 && (
+                    <polyline
+                      className="fn__trail"
+                      points={trail.concat(`${x},${y}`).join(' ')}
+                      stroke={p.color}
+                    />
+                  )}
+                  {duel && pair.includes(i) && (
+                    <circle
+                      className="fn__halo"
+                      cx={x}
+                      cy={y}
+                      r={BALL_R * S + 1}
+                    />
+                  )}
+                  <circle
+                    className="fn__marble"
+                    cx={x}
+                    cy={y}
+                    r={BALL_R * S}
+                    fill={p.color}
+                  />
+                  <text
+                    x={x}
+                    y={y}
+                    transform={wide ? `rotate(90 ${x} ${y})` : undefined}
+                    className="fn__ball-emoji"
+                  >
+                    {p.emoji}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
         </svg>
       </div>
-
-      <div className="stage__foot">
-        {phase === 'done' && (
-          <button
-            className="btn btn--danger btn--lg"
-            onClick={() => onFinish([players[loserIndex].id])}
-          >
-            {players[loserIndex].name} — 벌칙 뽑기
-          </button>
+      <div className="stage__foot fn__foot">
+        {phase !== 'done' && (
+          <div className="fn__leaders" aria-label="현재 선두">
+            {pair.map((i, rank) => (
+              <span key={rank}>
+                <b>{rank + 1}위</b> {players[i].emoji} {players[i].name}
+              </span>
+            ))}
+          </div>
         )}
+        <button
+          className="btn btn--danger btn--lg fn__result"
+          aria-hidden={phase !== 'done'}
+          disabled={phase !== 'done'}
+          onClick={() => onFinish([players[loserIndex].id])}
+        >
+          {phase === 'done' && `${players[loserIndex].name} — `}벌칙 뽑기
+        </button>
       </div>
     </div>
   );
