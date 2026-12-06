@@ -1,5 +1,7 @@
 .fn {
   display: grid;
+  /* SVG의 고유 비율이 격자를 화면 높이보다 크게 밀어내지 않게 한다. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   padding: 8px 12px;
   overflow: hidden;
@@ -10,6 +12,10 @@
   height: 100%;
   max-height: 100%;
   overflow: visible;
+}
+
+.fn__result[aria-hidden='true'] {
+  visibility: hidden;
 }
 
 .fn__wall {

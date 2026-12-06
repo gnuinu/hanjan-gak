@@ -9,7 +9,6 @@ import './funnel.css';
 // x·y 배율이 같아야 공이 타원으로 찌그러지지 않는다.
 const S = 100;
 const VIEW_H = FIELD_H * S;
-const PAD_TOP = 8; // 입구 위에서 떨어지는 공이 보이도록 띄운 여백
 const PAD_BOT = 7; // 출구에 멈춰 선 공이 잘리지 않도록
 const WALL_STEPS = 60;
 
@@ -73,6 +72,9 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
     );
   }
 
+  const padTop = Math.ceil((BALL_R - Math.min(...sim.frames[0].balls.map((b) => b.y))) * S);
+  // 겹쳐서 멈춘 공 중 먼저 나온 공이 맨 앞에 보이도록 그린다.
+  const drawOrder = phase === 'done' ? [...sim.ranking].reverse() : players.map((_, i) => i);
   const walls = { left: wallPoints(-1), right: wallPoints(1) };
 
   return (
@@ -82,7 +84,7 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
         <span className="topbar__spacer" />
         <span className="mono muted">
           {phase === 'done'
-            ? `${players[loserIndex].name} 탈출!`
+            ? `첫 탈출 · ${players[loserIndex].name} 벌칙`
             : `${Math.round((frame / sim.frames.length) * 100)}%`}
         </span>
       </div>
@@ -90,7 +92,7 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
       <div className="stage__body fn">
         <svg
           className="fn__svg"
-          viewBox={`0 ${-PAD_TOP} ${S} ${VIEW_H + PAD_TOP + PAD_BOT}`}
+          viewBox={`0 ${-padTop} ${S} ${VIEW_H + padTop + PAD_BOT}`}
           preserveAspectRatio="xMidYMid meet"
         >
           <defs>
@@ -125,7 +127,8 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
           ))}
 
           {/* 공 */}
-          {players.map((p, i) => {
+          {drawOrder.map((i) => {
+            const p = players[i];
             const b = current.balls[i];
             const out = sim.exitAt[i] >= 0 && frame >= sim.exitAt[i];
             const isLoser = phase === 'done' && i === loserIndex;
@@ -147,15 +150,14 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
         </svg>
       </div>
 
-      <div className="stage__foot">
-        {phase === 'done' && (
-          <button
-            className="btn btn--danger btn--lg"
-            onClick={() => onFinish([players[loserIndex].id])}
-          >
-            {players[loserIndex].name} — 벌칙 뽑기
-          </button>
-        )}
+      <div className="stage__foot fn__result" aria-hidden={phase !== 'done'}>
+        <button
+          className="btn btn--danger btn--lg"
+          disabled={phase !== 'done'}
+          onClick={() => onFinish([players[loserIndex].id])}
+        >
+          {phase === 'done' && `${players[loserIndex].name} — `}벌칙 뽑기
+        </button>
       </div>
     </div>
   );
