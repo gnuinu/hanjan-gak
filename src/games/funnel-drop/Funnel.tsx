@@ -1,14 +1,8 @@
+import type { CourseSlice } from './course';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import type { GameProps } from '../../domain/game';
-import {
-  BALL_R,
-  FIELD_H,
-  centerAt,
-  halfWidthAt,
-  pegXAt,
-  simulateFunnel,
-} from './simulate';
+import { BALL_R, FIELD_H, pegXAt, simulateFunnel } from './simulate';
 import { closeFinish, frontPair, playbackFrame } from './finish';
 import { Countdown } from '../../ui/Countdown';
 import { sfx } from '../../ui/feedback';
@@ -19,23 +13,32 @@ const VIEW_H = FIELD_H * S;
 const PAD_BOT = 8;
 const WIDE = '(min-aspect-ratio: 6/5)';
 
-function trackPoints(side: -1 | 0 | 1) {
-  return Array.from({ length: 61 }, (_, i) => {
-    const y = (i / 60) * FIELD_H;
-    return `${((centerAt(y) + side * halfWidthAt(y)) * S).toFixed(2)},${(y * S).toFixed(2)}`;
-  });
+function trackPaths(course: CourseSlice[]) {
+  const points = (side: number) =>
+    course.map(
+      ({ center, halfWidth }, i) =>
+        `${(center + side * halfWidth) * S},${(i / (course.length - 1)) * VIEW_H}`,
+    );
+  const left = points(-1);
+  const right = points(1);
+  return {
+    left: left.join(' '),
+    right: right.join(' '),
+    centerLine: points(0).join(' '),
+    surface: [...left, ...right.reverse()].join(' '),
+  };
 }
-
-const left = trackPoints(-1);
-const right = trackPoints(1);
-const surface = [...left, ...right.slice().reverse()].join(' ');
-const centerLine = trackPoints(0).join(' ');
 
 export function FunnelDrop({ players, seed, onFinish }: GameProps) {
   const sim = useMemo(
     () => simulateFunnel(players.length, seed),
     [players.length, seed],
   );
+  const { left, right, centerLine, surface } = useMemo(
+    () => trackPaths(sim.course),
+    [sim.course],
+  );
+  const exit = sim.course[sim.course.length - 1];
   const reducedMotion = useReducedMotion();
   const finish = useMemo(
     () => (reducedMotion ? null : closeFinish(sim)),
@@ -154,13 +157,13 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
             <polygon points={surface} fill="url(#fn-track)" />
             <polygon points={surface} fill="url(#fn-dots)" />
             <polyline points={centerLine} className="fn__center" />
-            <polyline className="fn__wall" points={left.join(' ')} />
-            <polyline className="fn__wall" points={right.join(' ')} />
+            <polyline className="fn__wall" points={left} />
+            <polyline className="fn__wall" points={right} />
             <line
               className="fn__exit"
-              x1={(0.5 - halfWidthAt(FIELD_H)) * S}
+              x1={(exit.center - exit.halfWidth) * S}
               y1={VIEW_H}
-              x2={(0.5 + halfWidthAt(FIELD_H)) * S}
+              x2={(exit.center + exit.halfWidth) * S}
               y2={VIEW_H}
             />
 

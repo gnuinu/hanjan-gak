@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { closeFinish, playbackFrame } from './finish';
 import { FIELD_H, type FunnelResult } from './simulate';
 
-function race(gaps: number[]): FunnelResult {
+function race(
+  gaps: number[],
+): Pick<FunnelResult, 'exitAt' | 'ranking' | 'frames'> {
   return {
-    pegs: [],
     ranking: [2, 1, 0],
     exitAt: [-1, -1, gaps.length - 1],
     frames: gaps.map((gap, i) => {
