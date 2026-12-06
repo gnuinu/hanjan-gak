@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BALL_R, FIELD_H, halfWidthAt, pegXAt, simulateFunnel } from './simulate';
+import { BALL_R, FIELD_H, centerAt, halfWidthAt, pegXAt, simulateFunnel } from './simulate';
 
 describe('halfWidthAt', () => {
   it('아래로 갈수록 좁아진다', () => {
@@ -74,8 +74,8 @@ describe('simulateFunnel', () => {
         if (exitAt[ball] >= 0 && i >= exitAt[ball]) return; // 나간 공은 자유낙하
         if (b.y < 0 || b.y > FIELD_H) return; // 입구 위·출구 아래는 벽이 없다
         const hw = halfWidthAt(b.y);
-        expect(b.x).toBeGreaterThan(0.5 - hw - 0.02);
-        expect(b.x).toBeLessThan(0.5 + hw + 0.02);
+        expect(b.x).toBeGreaterThan(centerAt(b.y) - hw - 0.02);
+        expect(b.x).toBeLessThan(centerAt(b.y) + hw + 0.02);
       });
     });
   });
