@@ -3,7 +3,7 @@
   /* SVG의 고유 비율이 격자를 화면 높이보다 크게 밀어내지 않게 한다. */
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  padding: 8px 12px;
+  padding: 2px 8px;
   overflow: hidden;
 }
 
@@ -20,7 +20,8 @@
 
 .fn__wall {
   fill: none;
-  stroke-width: 1.2;
+  stroke: #79adac;
+  stroke-width: 0.75;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -38,9 +39,6 @@
   stroke-width: 0.4;
   transition: fill 0.12s ease;
 }
-.fn__peg.is-hit {
-  fill: var(--turf);
-}
 
 .fn__ball-emoji {
   font-size: 3.4px;
@@ -49,7 +47,7 @@
   pointer-events: none;
 }
 
-.fn__ball.is-loser circle {
+.fn__ball.is-loser .fn__marble {
   stroke: var(--alert);
   stroke-width: 1;
   filter: drop-shadow(0 0 3px var(--alert));
@@ -70,4 +68,91 @@
   100% {
     transform: scale(1);
   }
+}
+
+.fn-stage {
+  background: radial-gradient(ellipse at 48% 45%, #172535, var(--ink) 74%);
+}
+.fn__center {
+  fill: none;
+  stroke: #60878a;
+  stroke-width: 0.32;
+  stroke-dasharray: 2 3;
+  opacity: 0.5;
+}
+.fn__rail {
+  stroke: #487875;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+.fn__peg.is-moving {
+  fill: #235255;
+  stroke: #72c2b5;
+}
+.fn__peg.is-hit {
+  fill: #ffcb75;
+  stroke: #fff2be;
+}
+.fn__trail {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.45;
+}
+.fn__marble {
+  stroke: #ffffffa6;
+  stroke-width: 0.3;
+}
+.fn__halo {
+  fill: none;
+  stroke: #ffe2a2;
+  stroke-width: 0.48;
+}
+.fn__foot {
+  display: grid;
+  place-items: center;
+}
+.fn__foot > * {
+  grid-area: 1/1;
+}
+.fn__result {
+  max-width: 38rem;
+}
+.fn__leaders {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(12px, 3vw, 38px);
+}
+.fn__leaders span {
+  font-weight: 650;
+  font-size: clamp(13px, 2.5vw, 18px);
+  overflow-wrap: anywhere;
+}
+.fn__leaders b {
+  color: var(--muted);
+  font-size: 0.8em;
+}
+.is-duel .fn__status,
+.is-duel .fn__leaders b {
+  color: var(--amber);
+}
+.is-duel .fn__exit {
+  stroke-width: 1.2;
+  opacity: 1;
+}
+.fn__peg.is-bumper {
+  fill: #61452d;
+  stroke: #f1ae6c;
+  stroke-width: 0.65;
+}
+.fn__peg.is-bumper.is-hit {
+  fill: #ffca86;
+}
+.fn__impact {
+  fill: none;
+  stroke: #ffd4a0;
+  stroke-width: 0.5;
+  pointer-events: none;
 }
