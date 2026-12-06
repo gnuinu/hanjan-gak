@@ -14,7 +14,9 @@ export function frontPair(frame: FunnelFrame): number[] {
 
 // Walk back from the actual crossing. An early tussle followed by a runaway
 // finish shouldn't trigger slow motion, nor should a single coincident frame.
-export function closeFinish(sim: FunnelResult) {
+export function closeFinish(
+  sim: Pick<FunnelResult, 'exitAt' | 'ranking' | 'frames'>,
+) {
   const end = sim.exitAt[sim.ranking[0]];
   let start = end;
   while (start > Math.max(0, end - 32)) {

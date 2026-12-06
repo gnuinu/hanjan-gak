@@ -1,3 +1,5 @@
+import { FIELD_H, courseAt, generateCourse, type CourseSlice } from './course';
+export { FIELD_H } from './course';
 import { mulberry32, shuffle } from '../../domain/rng';
 
 /**
@@ -24,6 +26,7 @@ export interface FunnelFrame {
 }
 
 export interface FunnelResult {
+  course: CourseSlice[];
   pegs: Peg[];
   frames: FunnelFrame[];
   /** 먼저 빠져나온 순. ranking[0] 이 걸린 사람 */
@@ -33,15 +36,6 @@ export interface FunnelResult {
 }
 
 export const BALL_R = 0.03;
-/**
- * 세로 길이. 가로를 1 로 두고 이 비율만큼 길다.
- * 폰 화면이 세로로 기니까 정사각형이면 위아래가 텅 빈다.
- * 세로 방향 상수들은 전부 여기에 비례시켜서 이 값을 바꿔도 체감 속도가 같게 한다.
- */
-export const FIELD_H = 1.7;
-
-const TOP_HALF = 0.46; // 입구 반너비
-const BOT_HALF = 0.055; // 출구 반너비. 공 하나가 겨우 지나가야 줄이 선다
 const GRAVITY = 0.000045 * FIELD_H;
 const MAX_VY = 0.016 * FIELD_H;
 const MAX_VX = 0.014;
@@ -50,19 +44,6 @@ const PEG_BOUNCE = 0.55;
 const MAX_TICKS = 1200;
 const STALL_FROM = 420; // 이 틱을 넘기면 서서히 재촉한다
 const TAIL_FRAMES = 14; // 첫 탈출 후 여운
-
-/** 벽과 장애물이 공유하는 S자 코스의 중심선. 입구와 출구는 정중앙이다. */
-export function centerAt(y: number): number {
-  const t = Math.min(1, Math.max(0, y / FIELD_H));
-  return 0.5 + 0.095 * Math.sin(t * 2 * Math.PI) * Math.sin(t * Math.PI);
-}
-
-/** y 위치에서의 깔때기 반너비 */
-export function halfWidthAt(y: number): number {
-  const t = Math.min(1, Math.max(0, y / FIELD_H));
-  const e = t * t * (3 - 2 * t); // smoothstep — 가운데서 확 좁아진다
-  return TOP_HALF + (BOT_HALF - TOP_HALF) * e;
-}
 
 /** 페그는 좌우로 흔들린다. UI 도 같은 함수로 그려야 위치가 맞는다 */
 export function pegXAt(peg: Peg, tick: number): number {
@@ -77,22 +58,24 @@ const PEG_AMP_MAX = 0.055;
 //   틈 = INSET/2 - 페그반지름 - 진폭 >= 공지름(0.06)
 const PEG_INSET = 2 * (PEG_R_MAX + PEG_AMP_MAX + 2 * BALL_R);
 
-function buildPegs(rand: () => number): Peg[] {
+function buildPegs(course: CourseSlice[], rand: () => number): Peg[] {
   const pegs: Peg[] = [];
   const rows = 8;
   for (let r = 0; r < rows; r++) {
     // 0.72 아래로는 두지 않는다. 목이 좁아져서 페그가 출구를 막는다.
     const y = (0.16 + (0.56 * r) / (rows - 1)) * FIELD_H;
-    const hw = halfWidthAt(y);
+    const { halfWidth: hw } = courseAt(course, y);
     const count = Math.max(1, Math.round(hw * 8));
-    const span = Math.max(0, hw * 2 - PEG_INSET);
     for (let i = 0; i < count; i++) {
       const t = count === 1 ? 0.5 : i / (count - 1);
       const moving = r % 3 === 1 || rand() < 0.45;
+      const pegY = y + (rand() - 0.5) * 0.025 * FIELD_H;
+      const { center, halfWidth } = courseAt(course, pegY);
+      const span = Math.max(0, 2 * halfWidth - PEG_INSET);
       pegs.push({
         bumper: r === 2 || r === 5,
-        x: centerAt(y) - span / 2 + span * t,
-        y: y + (rand() - 0.5) * 0.025 * FIELD_H,
+        x: center - span / 2 + span * t,
+        y: pegY,
         r: 0.02 + rand() * (PEG_R_MAX - 0.02),
         amp: moving ? 0.025 + rand() * (PEG_AMP_MAX - 0.025) : 0,
         speed: 0.035 + rand() * 0.035,
@@ -106,7 +89,9 @@ function buildPegs(rand: () => number): Peg[] {
 export function simulateFunnel(playerCount: number, seed: number): FunnelResult {
   const n = Math.max(2, playerCount);
   const rand = mulberry32(seed);
-  const pegs = buildPegs(rand);
+  const course = generateCourse(rand);
+  const exit = course[course.length - 1];
+  const pegs = buildPegs(course, rand);
 
   const x = new Array<number>(n);
   const y = new Array<number>(n);
@@ -123,12 +108,12 @@ export function simulateFunnel(playerCount: number, seed: number): FunnelResult 
     Array.from({ length: n }, (_, i) => i),
     rand,
   );
-  const hw0 = halfWidthAt(0);
+  const hw0 = course[0].halfWidth;
   const usable = (hw0 - BALL_R) * 2;
   for (let i = 0; i < n; i++) {
     const slot = slotOf[i];
     const t = n === 1 ? 0.5 : slot / (n - 1);
-    x[i] = 0.5 - usable / 2 + usable * t + (rand() - 0.5) * 0.02;
+    x[i] = course[0].center - usable / 2 + usable * t + (rand() - 0.5) * 0.02;
     y[i] = (-0.02 - (slot % 3) * 0.05) * FIELD_H;
     vx[i] = (rand() - 0.5) * 0.004;
     vy[i] = 0;
@@ -159,7 +144,7 @@ export function simulateFunnel(playerCount: number, seed: number): FunnelResult 
 
       if (y[i] > FIELD_H + 0.05) {
         y[i] = FIELD_H + BALL_R;
-        x[i] = 0.5;
+        x[i] = exit.center;
         vx[i] = 0;
         vy[i] = 0;
         exitAt[i] = frames.length;
@@ -168,8 +153,7 @@ export function simulateFunnel(playerCount: number, seed: number): FunnelResult 
       }
 
       // 깔때기 벽
-      const hw = halfWidthAt(y[i]);
-      const center = centerAt(y[i]);
+      const { center, halfWidth: hw } = courseAt(course, y[i]);
       const left = center - hw + BALL_R;
       const right = center + hw - BALL_R;
       if (x[i] < left) {
@@ -258,7 +242,7 @@ export function simulateFunnel(playerCount: number, seed: number): FunnelResult 
 
       if (stallTicks[i] > 45) {
         vy[i] += 0.004 * FIELD_H;
-        vx[i] += (centerAt(y[i]) - x[i]) * 0.03;
+        vx[i] += (courseAt(course, y[i]).center - x[i]) * 0.03;
         stallTicks[i] = 20;
       }
     }
@@ -280,5 +264,5 @@ export function simulateFunnel(playerCount: number, seed: number): FunnelResult 
     return a - b;
   });
 
-  return { pegs, frames, ranking, exitAt };
+  return { course, pegs, frames, ranking, exitAt };
 }
