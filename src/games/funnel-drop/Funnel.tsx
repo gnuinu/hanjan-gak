@@ -2,8 +2,14 @@ import type { CourseSlice } from './course';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import type { GameProps } from '../../domain/game';
-import { BALL_R, FIELD_H, pegXAt, simulateFunnel } from './simulate';
-import { closeFinish, frontPair, playbackFrame } from './finish';
+import {
+  BALL_R,
+  FIELD_H,
+  pegScaleAt,
+  pegXAt,
+  simulateFunnel,
+} from './simulate';
+import { closeFinish, playbackFrame } from './finish';
 import { Countdown } from '../../ui/Countdown';
 import { sfx } from '../../ui/feedback';
 import './funnel.css';
@@ -88,7 +94,7 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
     return (
       <Countdown
         title="깔때기"
-        tagline="제일 먼저 빠져나오면 걸린다"
+        tagline="마지막으로 빠져나온 사람이 벌칙"
         onDone={() => setPhase('running')}
       />
     );
@@ -104,16 +110,19 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
   }
   const duel =
     finish !== null && position >= finish.start && position < finish.end;
-  const loserIndex = sim.ranking[0];
+  const loserIndex = sim.ranking[sim.ranking.length - 1];
   const crossed =
     sim.exitAt[loserIndex] >= 0 && frame >= sim.exitAt[loserIndex];
-  const pair = crossed ? sim.ranking.slice(0, 2) : frontPair(current);
+  const remaining = players
+    .map((_, i) => i)
+    .filter((i) => frame < sim.exitAt[i])
+    .sort((a, b) => current.balls[a].y - current.balls[b].y);
+  const pair = remaining.slice(0, 2);
+  const pegScale = pegScaleAt(position);
   const padTop =
     Math.ceil((BALL_R - Math.min(...sim.frames[0].balls.map((b) => b.y))) * S) +
     1;
   const length = VIEW_H + padTop + PAD_BOT;
-  // Keep the first finisher visible when balls overlap at the exit.
-  const order = crossed ? [...sim.ranking].reverse() : players.map((_, i) => i);
 
   return (
     <div className={`stage fn-stage ${duel ? 'is-duel' : ''}`}>
@@ -122,10 +131,10 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
         <span className="topbar__spacer" />
         <span className="mono fn__status">
           {crossed
-            ? `첫 탈출 · ${players[loserIndex].name} 벌칙`
+            ? `마지막 탈출 · ${players[loserIndex].name} 벌칙`
             : duel
               ? '출구 접전 · ⅓배속'
-              : `${Math.round((frame / sim.frames.length) * 100)}%`}
+              : `${players.length - remaining.length}/${players.length}명 탈출`}
         </span>
       </div>
 
@@ -195,26 +204,26 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
                     className={`fn__peg ${peg.amp ? 'is-moving' : ''} ${peg.bumper ? 'is-bumper' : ''} ${current.hits.includes(i) ? 'is-hit' : ''}`}
                     cx={x}
                     cy={y}
-                    r={peg.r * S}
+                    r={peg.r * S * pegScale}
                   />
                   <circle
                     cx={x}
                     cy={y}
-                    r={peg.r * S * 0.33}
+                    r={peg.r * S * 0.33 * pegScale}
                     fill={peg.amp ? '#8ee6d0' : '#b2c5d0'}
                   />
                 </g>
               );
             })}
 
-            {order.map((i) => {
-              const p = players[i];
+            {players.map((p, i) => {
               const b = current.balls[i];
               const t = position - frame;
               const x = (b.x + t * (next.balls[i].x - b.x)) * S;
               const y = (b.y + t * (next.balls[i].y - b.y)) * S;
               const out = sim.exitAt[i] >= 0 && frame >= sim.exitAt[i];
               const isLoser = crossed && i === loserIndex;
+              if (out && !isLoser) return null;
               const trail =
                 reducedMotion || out
                   ? []
@@ -227,7 +236,6 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
                 <g
                   key={p.id}
                   className={`fn__ball ${isLoser ? 'is-loser' : ''}`}
-                  opacity={out && !isLoser ? 0.35 : 1}
                 >
                   {trail.length > 0 && (
                     <polyline
@@ -267,10 +275,11 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
       </div>
       <div className="stage__foot fn__foot">
         {phase !== 'done' && (
-          <div className="fn__leaders" aria-label="현재 선두">
+          <div className="fn__leaders" aria-label="현재 하위 순위">
             {pair.map((i, rank) => (
               <span key={rank}>
-                <b>{rank + 1}위</b> {players[i].emoji} {players[i].name}
+                <b>{players.length - rank}위</b> {players[i].emoji}{' '}
+                {players[i].name}
               </span>
             ))}
           </div>

@@ -44,17 +44,19 @@ describe('simulateFunnel', () => {
   });
 
   it('시드가 다르면 걸리는 사람도 갈린다', () => {
-    const firsts = new Set(
-      Array.from({ length: 40 }, (_, s) => simulateFunnel(6, s + 1).ranking[0]),
+    const losers = new Set(
+      Array.from({ length: 40 }, (_, s) => simulateFunnel(6, s + 1).ranking.at(-1)),
     );
-    expect(firsts.size).toBeGreaterThan(1);
+    expect(losers.size).toBeGreaterThan(1);
   });
 
-  it('첫 탈출 공이 그 판의 출구 중심에 멈춘다', () => {
+  it('마지막 탈출 공이 그 판의 출구 중심에 멈춘다', () => {
     for (let seed = 0; seed < 32; seed++) {
       const { course, frames, exitAt, ranking } = simulateFunnel(6, seed);
-      const first = ranking[0];
-      expect(frames[exitAt[first]].balls[first].x).toBe(course.at(-1)!.center);
+      const last = ranking.at(-1)!;
+      expect(exitAt[last]).toBe(Math.max(...exitAt));
+      expect(frames.length).toBeGreaterThan(exitAt[last]);
+      expect(frames[exitAt[last]].balls[last].x).toBe(course.at(-1)!.center);
     }
   });
 
@@ -110,12 +112,12 @@ describe('simulateFunnel', () => {
     }
   });
 
-  it('아무도 못 빠져나가고 끝나는 판이 없다', () => {
+  it('남아 있는 공이 있는데 끝나는 판이 없다', () => {
     // 공이 벽과 페그 사이에 끼면 판이 통째로 멈춘다. 넓게 훑어서 확인한다.
     for (let n = 2; n <= 12; n++) {
       for (let s = 0; s < 60; s++) {
-        const { ranking, exitAt } = simulateFunnel(n, s * 7919 + n);
-        expect(exitAt[ranking[0]]).toBeGreaterThanOrEqual(0);
+        const { exitAt } = simulateFunnel(n, s * 7919 + n);
+        expect(Math.min(...exitAt)).toBeGreaterThanOrEqual(0);
       }
     }
   });
@@ -124,7 +126,7 @@ describe('simulateFunnel', () => {
     const n = 6;
     const N = 900;
     const counts = new Array(n).fill(0);
-    for (let s = 0; s < N; s++) counts[simulateFunnel(n, s * 104729 + 11).ranking[0]] += 1;
+    for (let s = 0; s < N; s++) counts[simulateFunnel(n, s * 104729 + 11).ranking.at(-1)!] += 1;
     const expected = N / n;
     // 기대치의 절반~두 배 안에는 들어와야 한다 (슬롯 셔플 없으면 3배 넘게 벌어진다)
     for (const c of counts) {

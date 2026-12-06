@@ -4,7 +4,7 @@ import { mulberry32, shuffle } from '../../domain/rng';
 
 /**
  * 깔때기. 사람마다 공 하나씩 위에서 떨어뜨리고, 좁아지는 벽과 장애물(페그)을
- * 지나며 순서가 뒤섞인다. 출구를 제일 먼저 빠져나온 공이 걸린다.
+ * 지나며 순서가 뒤섞인다. 출구를 마지막으로 빠져나온 공이 걸린다.
  *
  * 좌표는 가로를 1 로 정규화. x 는 0(왼쪽)~1(오른쪽), y 는 0(위)~FIELD_H(아래).
  * 경마와 마찬가지로 전체를 먼저 계산하고 UI 는 그 로그를 재생만 한다.
@@ -29,9 +29,9 @@ export interface FunnelResult {
   course: CourseSlice[];
   pegs: Peg[];
   frames: FunnelFrame[];
-  /** 먼저 빠져나온 순. ranking[0] 이 걸린 사람 */
+  /** 먼저 빠져나온 순. 마지막 항목이 걸린 사람 */
   ranking: number[];
-  /** 공별 탈출 프레임. 아직 안 나갔으면 -1 */
+  /** 공별 탈출 프레임. 전원 탈출 후 반환 */
   exitAt: number[];
 }
 
@@ -41,9 +41,13 @@ const MAX_VY = 0.016 * FIELD_H;
 const MAX_VX = 0.014;
 const WALL_BOUNCE = 0.45;
 const PEG_BOUNCE = 0.55;
-const MAX_TICKS = 1200;
 const STALL_FROM = 420; // 이 틱을 넘기면 서서히 재촉한다
-const TAIL_FRAMES = 14; // 첫 탈출 후 여운
+const TAIL_FRAMES = 14; // 마지막 탈출 후 여운
+
+// 오래 머문 공도 결승선을 통과하도록 후반에는 장애물을 서서히 접는다.
+export function pegScaleAt(tick: number): number {
+  return Math.min(1, Math.max(0, (STALL_FROM + 48 - tick) / 48));
+}
 
 /** 페그는 좌우로 흔들린다. UI 도 같은 함수로 그려야 위치가 맞는다 */
 export function pegXAt(peg: Peg, tick: number): number {
@@ -122,10 +126,13 @@ export function simulateFunnel(playerCount: number, seed: number): FunnelResult 
   const frames: FunnelFrame[] = [];
   const stallTicks = new Array<number>(n).fill(0);
   const prevY = y.slice();
-  let firstExitFrame = -1;
+  const crossingTime = new Array<number>(n);
+  let finished = 0;
+  let lastExitFrame = -1;
 
-  for (let tick = 0; tick < MAX_TICKS; tick++) {
+  for (let tick = 0; ; tick++) {
     const hits: number[] = [];
+    const pegScale = pegScaleAt(tick);
 
     // 드물게 공들이 서로 맞물려 안 내려가는 판이 생긴다. 오래 끌수록
     // 중력과 흔들림을 키워서 반드시 흘려보낸다. 판이 20초씩 가면 안 된다.
@@ -140,15 +147,18 @@ export function simulateFunnel(playerCount: number, seed: number): FunnelResult 
 
       vy[i] = Math.min(capVy, vy[i] + gravity);
       x[i] += vx[i];
+      const fromY = y[i];
       y[i] += vy[i];
 
-      if (y[i] > FIELD_H + 0.05) {
+      if (y[i] >= FIELD_H + BALL_R) {
+        crossingTime[i] = tick + (fromY >= FIELD_H + BALL_R ? 0 : (FIELD_H + BALL_R - fromY) / vy[i]);
         y[i] = FIELD_H + BALL_R;
         x[i] = exit.center;
         vx[i] = 0;
         vy[i] = 0;
         exitAt[i] = frames.length;
-        if (firstExitFrame < 0) firstExitFrame = frames.length;
+        finished++;
+        lastExitFrame = tick;
         continue;
       }
 
@@ -165,13 +175,13 @@ export function simulateFunnel(playerCount: number, seed: number): FunnelResult 
       }
 
       // 페그
-      for (let p = 0; p < pegs.length; p++) {
+      for (let p = 0; pegScale > 0 && p < pegs.length; p++) {
         const peg = pegs[p];
         const px = pegXAt(peg, tick);
         const dx = x[i] - px;
         const dy = y[i] - peg.y;
         const d = Math.hypot(dx, dy);
-        const minD = peg.r + BALL_R;
+        const minD = peg.r * pegScale + BALL_R;
         if (d >= minD || d === 0) continue;
 
         const nx = dx / d;
@@ -236,6 +246,13 @@ export function simulateFunnel(playerCount: number, seed: number): FunnelResult 
     // 깔때기 한가운데는 언제나 열려 있으므로 거기로 보내면 반드시 빠져나간다.
     for (let i = 0; i < n; i++) {
       if (exitAt[i] >= 0) continue;
+      // 장애물이 전부 접힌 뒤에는 남은 공을 출구로 흘려보낸다.
+      if (pegScale === 0) {
+        y[i] = Math.max(y[i], prevY[i] + 0.011 * FIELD_H);
+        const { center, halfWidth } = courseAt(course, y[i]);
+        x[i] = Math.max(center - halfWidth + BALL_R, Math.min(center + halfWidth - BALL_R, x[i]));
+        vy[i] = Math.max(vy[i], 0.011 * FIELD_H);
+      }
       if (y[i] - prevY[i] < 0.0004 * FIELD_H) stallTicks[i] += 1;
       else stallTicks[i] = 0;
       prevY[i] = y[i];
@@ -252,17 +269,13 @@ export function simulateFunnel(playerCount: number, seed: number): FunnelResult 
       hits,
     });
 
-    if (firstExitFrame >= 0 && frames.length - firstExitFrame >= TAIL_FRAMES) break;
+    if (finished === n && frames.length - lastExitFrame >= TAIL_FRAMES) break;
   }
 
-  // 먼저 나온 순 → 아직 안 나온 공은 출구에 가까운 순
-  const ranking = Array.from({ length: n }, (_, i) => i).sort((a, b) => {
-    const ea = exitAt[a] >= 0 ? exitAt[a] : Infinity;
-    const eb = exitAt[b] >= 0 ? exitAt[b] : Infinity;
-    if (ea !== eb) return ea - eb;
-    if (y[a] !== y[b]) return y[b] - y[a];
-    return a - b;
-  });
+  // 같은 프레임 안에서도 결승선을 통과한 시점으로 판정한다.
+  const ranking = Array.from({ length: n }, (_, i) => i).sort(
+    (a, b) => crossingTime[a] - crossingTime[b] || slotOf[a] - slotOf[b],
+  );
 
   return { course, pegs, frames, ranking, exitAt };
 }

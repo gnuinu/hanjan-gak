@@ -6,13 +6,13 @@ function race(
   gaps: number[],
 ): Pick<FunnelResult, 'exitAt' | 'ranking' | 'frames'> {
   return {
-    ranking: [2, 1, 0],
-    exitAt: [-1, -1, gaps.length - 1],
+    ranking: [0, 2, 1],
+    exitAt: [0, gaps.length, gaps.length - 1],
     frames: gaps.map((gap, i) => {
       const y = FIELD_H - (gaps.length - 1 - i) * 0.005;
       return {
         balls: [
-          { x: 0.4, y: 0.1 },
+          { x: 0.4, y: FIELD_H + 0.03 },
           { x: 0.5, y: y - gap },
           { x: 0.5, y },
         ],
@@ -23,7 +23,7 @@ function race(
 }
 
 describe('close finish playback', () => {
-  it('slows only a sustained duel between the front two leading into the first exit', () => {
+  it('slows only a sustained duel between the last two before the penultimate exit', () => {
     expect(closeFinish(race([0.4, ...Array(8).fill(0.05)]))).toEqual({
       start: 1,
       end: 8,
@@ -34,6 +34,12 @@ describe('close finish playback', () => {
       start: 17,
       end: 49,
     });
+  });
+
+  it('skips the duel if a third racer is still on the course', () => {
+    const sim = race(Array(12).fill(0.04));
+    sim.exitAt[0] = 9;
+    expect(closeFinish(sim)).toBeNull();
   });
 
   it('starts at frame zero when the first rAF timestamp predates setup', () => {
