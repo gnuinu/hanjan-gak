@@ -1,3 +1,13 @@
+.home__gnuinu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  margin: -10px 0 0 -10px;
+}
+
 .home__body {
   display: flex;
   flex-direction: column;

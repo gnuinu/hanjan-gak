@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useSession } from '../store/session';
 import { Button } from '../ui/Button';
+import { HomeLink } from '../ui/HomeLink';
 import { sfx } from '../ui/feedback';
 import './home.css';
 
@@ -23,6 +24,7 @@ export function Home() {
 
   return (
     <div className="screen home">
+      <HomeLink className="home__gnuinu" />
       <div className="screen__body home__body">
         <div className="home__logo display">한잔각</div>
         <div className="home__sub muted">인원수만 정하면 바로 시작</div>
