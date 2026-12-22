@@ -1,20 +1,42 @@
 .countdown {
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
+  text-align: center;
 }
-
 .countdown__title {
-  font-size: 34px;
-  color: var(--paper);
+  font-size: 40px;
+  margin-top: 4px;
 }
-
+/* 전광판 전구가 한 칸씩 꺼지며 출발을 알린다 */
+.countdown__board {
+  position: relative;
+  width: min(62vw, 34vh, 280px);
+  aspect-ratio: 1;
+  margin-top: 26px;
+  display: grid;
+  place-items: center;
+}
+.countdown__board svg {
+  position: absolute;
+  inset: 0;
+}
+.countdown__board circle {
+  fill: #262d4a;
+  transition: fill 0.12s;
+}
+.countdown__board circle.is-lit {
+  fill: var(--amber);
+}
 .countdown__num {
-  font-size: 120px;
+  font-size: min(30vw, 17vh, 132px);
   color: var(--amber);
   line-height: 1;
-  margin-top: 12px;
   animation: pop 0.35s ease-out;
+}
+.countdown__num.is-go {
+  font-size: min(20vw, 11vh, 88px);
+  color: var(--paper);
 }
 
 @keyframes pop {

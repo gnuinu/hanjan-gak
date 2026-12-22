@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameProps } from '../../domain/game';
 import { mulberry32, shuffle } from '../../domain/rng';
+import { GameLabel } from '../../ui/GameIcon';
+import { burstFrom } from '../../ui/burst';
 import { sfx } from '../../ui/feedback';
 import './touch.css';
 
@@ -99,10 +101,16 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
     setDots((prev) => prev.filter((d) => d.pointerId !== e.pointerId));
   };
 
+  // 뽑힌 손가락에서 조각이 터진다
+  useEffect(() => {
+    if (picked === null) return;
+    burstFrom(document.querySelector('.touch__dot.is-hit'), [players[picked].color, '#ffb020', '#f2efe6'], { count: 90, speed: 700 });
+  }, [picked, players]);
+
   return (
     <div className="stage">
       <div className="stage__head">
-        <span className="muted">👆 손가락 룰렛</span>
+        <GameLabel id="touch-roulette">손가락 룰렛</GameLabel>
         <span className="topbar__spacer" />
         {!done && (
           <div className="seg">
@@ -126,8 +134,22 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
       >
         {dots.length === 0 && !done && (
           <div className="touch__guide">
+            {players.map((p, i) => {
+              const a = ((i + 0.5) / players.length) * Math.PI * 2;
+              return (
+                <span
+                  key={p.id}
+                  className="touch__ghost"
+                  style={{ borderColor: p.color, left: `${50 + Math.sin(a) * 33}%`, top: `${50 - Math.cos(a) * 33}%`, animationDelay: `${i * 0.18}s` }}
+                >
+                  {p.emoji}
+                </span>
+              );
+            })}
             <div className="display touch__guide-big">다같이 손가락을 대세요</div>
-            <div className="muted">2명 이상 3초 유지</div>
+            <div className="muted">
+              {window.matchMedia('(any-pointer: coarse)').matches ? '두 명 이상, 3초 동안 그대로' : '여러 손가락이 닿아야 해서 휴대폰이나 태블릿에서 할 수 있어요'}
+            </div>
           </div>
         )}
 
@@ -179,7 +201,7 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
             className="btn btn--primary btn--lg"
             onClick={() => onFinish([players[picked].id])}
           >
-            당첨: {players[picked].name} — 벌칙 뽑기
+            {players[picked].name} 당첨, 벌칙 뽑기
           </button>
         )}
         {teams && (

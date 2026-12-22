@@ -19,6 +19,8 @@ body {
   font-size: 17px;
   line-height: 1.5;
   overscroll-behavior: none;
+  word-break: keep-all;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -122,8 +124,16 @@ input {
   gap: 12px;
 }
 
+.gamelabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--paper);
+}
+
 .hint {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
   line-height: 1.45;
 }

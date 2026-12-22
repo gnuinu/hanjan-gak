@@ -13,25 +13,22 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .home__logo {
-  font-size: clamp(56px, 18vw, 92px);
+  font-size: clamp(46px, 14vw, 76px);
+  margin-top: -40px;
   color: var(--amber);
   letter-spacing: 0.02em;
   text-shadow: 0 0 40px rgba(255, 176, 32, 0.25);
 }
-.home__sub {
-  font-size: 15px;
-}
-
 .home__badges {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  margin-top: 22px;
+  margin-top: 6px;
 }
 
 .chip {
@@ -39,10 +36,15 @@
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 7px 14px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
 }
 .chip--on {
   color: var(--turf);
   border-color: rgba(46, 158, 107, 0.4);
+}
+
+/* 상 둘레 불빛이 화면 밖으로 넘쳐 옆으로 밀리지 않게 */
+.home {
+  overflow-x: clip;
 }

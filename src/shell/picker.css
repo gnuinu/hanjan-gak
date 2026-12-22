@@ -14,7 +14,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: 10px;
   text-align: left;
   transition: transform 0.08s ease;
 }
@@ -22,38 +22,41 @@
   transform: scale(0.97);
   border-color: var(--amber);
 }
-.gamecard__emoji {
-  font-size: 28px;
-  line-height: 1.2;
+.gamecard__title,
+.gamecard__tag {
+  display: block;
 }
 .gamecard__title {
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 .gamecard__tag {
-  font-size: 12px;
+  font-size: 15px;
   color: var(--muted);
-  line-height: 1.3;
+  line-height: 1.35;
+}
+/* 홀수 개면 첫 카드를 가로로 넓혀 마지막 줄에 빈칸이 없게 한다 */
+@media (max-width: 719px) {
+  .gamecard:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+    min-height: 92px;
+  }
 }
 .gamecard__badge {
   position: absolute;
   top: 10px;
   right: 10px;
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 700;
   color: #21160a;
   background: var(--amber);
   border-radius: 999px;
   padding: 3px 7px;
 }
-/* 키보드 게임은 강조색을 쓰지 않는다 — 자랑이 아니라 준비물 안내다 */
-.gamecard__badge--pc {
-  color: var(--muted);
-  background: var(--board-2);
-  border: 1px solid var(--line);
-}
-
 /* 가로가 넉넉하면 카드를 세 줄로 */
 @media (min-width: 720px) {
   .grid {
@@ -67,13 +70,13 @@
   flex-direction: column;
   gap: 4px;
   padding-top: 4px;
-  opacity: 0.55;
 }
 .blocked__row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 14px;
+  font-size: 15px;
+  color: var(--muted);
   padding: 8px 4px;
   border-bottom: 1px solid var(--line);
 }

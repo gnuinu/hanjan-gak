@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { GameProps } from '../../domain/game';
 import { assignKeys, seatOfCode } from '../../domain/keys';
 import { mulberry32 } from '../../domain/rng';
@@ -94,12 +94,13 @@ function SplitReaction({ players, seed, onFinish }: GameProps) {
           className={`rx-zone ${i === 0 && players.length === 2 ? 'is-flipped' : ''} ${
             loserId === p.id ? 'is-loser' : ''
           } ${times[p.id] !== undefined ? 'is-tapped' : ''}`}
-          style={{ background: phase === 'go' ? p.color : undefined }}
+          style={{ '--c': p.color } as CSSProperties}
           onPointerDown={() => tap(p.id)}
         >
+          <span className="rx-zone__face">{p.emoji}</span>
           <span className="rx-zone__name">{p.name}</span>
           <span className="rx-zone__key mono">{keys[i].toUpperCase()}</span>
-          <span className="rx-zone__state mono">
+          <span className="rx-zone__state">
             {loserId === p.id
               ? reason === 'false-start'
                 ? '부정 출발'
@@ -108,15 +109,15 @@ function SplitReaction({ players, seed, onFinish }: GameProps) {
                 ? `${times[p.id]}ms`
                 : phase === 'go'
                   ? '지금!'
-                  : '대기'}
+                  : '색이 켜지면 탭'}
           </span>
         </button>
       ))}
 
       {phase === 'over' && loserId && (
         <div className="rx-result">
-          <button className="btn btn--danger btn--lg" onClick={() => onFinish([loserId])}>
-            {players.find((p) => p.id === loserId)!.name} — 벌칙 뽑기
+          <button className="btn btn--primary btn--lg" onClick={() => onFinish([loserId])}>
+            {players.find((p) => p.id === loserId)!.name} 벌칙 뽑기
           </button>
         </div>
       )}
@@ -183,7 +184,7 @@ function SoloReaction({ players, seed, onFinish }: GameProps) {
         </div>
         <div className="stage__foot">
           <button className="btn btn--danger btn--lg" onClick={() => onFinish([loser.id])}>
-            {loser.name} — 벌칙 뽑기
+            {loser.name} 벌칙 뽑기
           </button>
         </div>
       </div>
@@ -200,7 +201,7 @@ function SoloReaction({ players, seed, onFinish }: GameProps) {
         {player.emoji} {player.name}
       </div>
       <div className="rx-solo__msg display">
-        {phase === 'brief' ? '준비되면 탭' : phase === 'wait' ? '초록불 대기…' : '지금!'}
+        {phase === 'brief' ? '준비되면 탭' : phase === 'wait' ? '색이 켜질 때까지 기다려요' : '지금!'}
       </div>
       <div className="muted">
         {turn + 1} / {players.length}

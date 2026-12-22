@@ -11,6 +11,7 @@ import {
 } from './simulate';
 import { closeFinish, playbackFrame } from './finish';
 import { Countdown } from '../../ui/Countdown';
+import { GameLabel } from '../../ui/GameIcon';
 import { sfx } from '../../ui/feedback';
 import './funnel.css';
 
@@ -93,6 +94,7 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
   if (phase === 'ready') {
     return (
       <Countdown
+        icon="funnel-drop"
         title="깔때기"
         tagline="마지막으로 빠져나온 사람이 벌칙"
         onDone={() => setPhase('running')}
@@ -127,13 +129,13 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
   return (
     <div className={`stage fn-stage ${duel ? 'is-duel' : ''}`}>
       <div className="stage__head">
-        <span className="muted">🫗 깔때기</span>
+        <GameLabel id="funnel-drop">깔때기</GameLabel>
         <span className="topbar__spacer" />
         <span className="mono fn__status">
           {crossed
-            ? `마지막 탈출 · ${players[loserIndex].name} 벌칙`
+            ? `마지막 탈출, ${players[loserIndex].name} 벌칙`
             : duel
-              ? '출구 접전 · ⅓배속'
+              ? '출구 접전, 느리게'
               : `${players.length - remaining.length}/${players.length}명 탈출`}
         </span>
       </div>
@@ -290,7 +292,7 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
           disabled={phase !== 'done'}
           onClick={() => onFinish([players[loserIndex].id])}
         >
-          {phase === 'done' && `${players[loserIndex].name} — `}벌칙 뽑기
+          {phase === 'done' && `${players[loserIndex].name} `}벌칙 뽑기
         </button>
       </div>
     </div>

@@ -62,7 +62,7 @@ export function Settings() {
               </button>
             ))}
           </div>
-          <p className="hint">지금 덱에 {poolSize}개. 매움은 언제든 거부 가능(대신 한 잔).</p>
+          <p className="hint">지금 덱에 {poolSize}개. 내키지 않는 벌칙은 그냥 넘겨도 됩니다.</p>
         </section>
 
         <Toggle

@@ -3,6 +3,7 @@ import { GAMES } from '../games/registry';
 import { isGamePlayable } from '../domain/game';
 import { useSession } from '../store/session';
 import { Button } from '../ui/Button';
+import { GameIcon } from '../ui/GameIcon';
 import { TopBar } from '../ui/TopBar';
 import { sfx } from '../ui/feedback';
 import './picker.css';
@@ -36,7 +37,7 @@ export function GamePicker() {
         right={
           history.length > 0 ? (
             <button className="iconbtn" onClick={() => nav('/stats')} aria-label="오늘의 기록">
-              📊
+              <GameIcon id="records" size={22} />
             </button>
           ) : undefined
         }
@@ -44,20 +45,18 @@ export function GamePicker() {
 
       <div className="screen__body stack">
         <Button size="lg" onClick={random}>
-          🎲 랜덤으로 아무거나
+          <GameIcon id="dice" size={32} /> 아무거나 골라 줘
         </Button>
 
         <div className="grid">
           {playable.map(({ meta }) => (
             <button key={meta.id} className="gamecard" onClick={() => go(meta.id)}>
-              <span className="gamecard__emoji">{meta.emoji}</span>
-              <span className="gamecard__title">{meta.title}</span>
-              <span className="gamecard__tag">{meta.tagline}</span>
-              {meta.audience === 'couple' ? (
-                <span className="gamecard__badge">커플</span>
-              ) : meta.needsKeyboard ? (
-                <span className="gamecard__badge gamecard__badge--pc">⌨ PC</span>
-              ) : null}
+              <GameIcon id={meta.id} size={46} />
+              <span>
+                <span className="gamecard__title">{meta.title}</span>
+                <span className="gamecard__tag">{meta.tagline}</span>
+              </span>
+              {meta.audience === 'couple' && <span className="gamecard__badge">커플</span>}
             </button>
           ))}
         </div>
@@ -66,8 +65,8 @@ export function GamePicker() {
           <div className="blocked">
             {blocked.map(({ meta }) => (
               <div key={meta.id} className="blocked__row">
-                <span>
-                  {meta.emoji} {meta.title}
+                <span className="gamelabel">
+                  <GameIcon id={meta.id} size={24} /> {meta.title}
                 </span>
                 <span className="hint">
                   {meta.audience === 'couple'

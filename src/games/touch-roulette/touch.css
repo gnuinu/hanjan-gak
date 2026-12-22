@@ -19,12 +19,37 @@
   color: var(--paper);
 }
 
+.touch__ghost {
+  position: absolute;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+  border-radius: 50%;
+  border: 3px dashed;
+  display: grid;
+  place-items: center;
+  font-size: 34px;
+  opacity: 0.75;
+  animation: touch-breathe 2.2s ease-in-out infinite;
+}
+@keyframes touch-breathe {
+  50% {
+    transform: scale(1.12);
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .touch__ghost {
+    animation: none;
+  }
+}
+
 .touch__dot {
   position: fixed;
-  width: 104px;
-  height: 104px;
+  width: 116px;
+  height: 116px;
   border-radius: 50%;
-  border: 3px solid var(--line);
+  border: 5px solid var(--line);
   background: rgba(20, 25, 46, 0.85);
   display: grid;
   place-content: center;
@@ -34,10 +59,11 @@
   transition: opacity 0.2s ease;
 }
 .touch__dot-emoji {
-  font-size: 26px;
+  font-size: 36px;
+  line-height: 1.1;
 }
 .touch__dot-name {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 .touch__dot.is-hit {
@@ -95,7 +121,7 @@
   gap: 2px;
 }
 .seg button {
-  font-size: 13px;
+  font-size: 14px;
   padding: 7px 12px;
   border-radius: 999px;
   color: var(--muted);

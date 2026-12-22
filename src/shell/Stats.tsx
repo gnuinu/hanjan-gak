@@ -68,7 +68,7 @@ export function Stats() {
               {stats.byGame.map(({ gameId, count }) => (
                 <div className="row" key={gameId} style={{ justifyContent: 'space-between' }}>
                   <span>
-                    {findGame(gameId)?.meta.emoji} {findGame(gameId)?.meta.title ?? gameId}
+                    {findGame(gameId)?.meta.title ?? gameId}
                   </span>
                   <span className="mono muted">{count}판</span>
                 </div>

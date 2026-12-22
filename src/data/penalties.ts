@@ -7,7 +7,7 @@
 // level: 1 순함 / 2 보통 / 3 매움
 // audience: 'all' 아무 자리나 / 'friends' 여럿이서 / 'couple' 둘이서
 //
-// 규칙 하나: level 3은 언제든 거부할 수 있고, 거부하면 대신 한 잔.
+// 규칙 하나: 모든 벌칙은 언제든 그냥 넘길 수 있다. 넘기는 대가로 술을 시키지 않는다.
 // 이 규칙을 결과 화면 하단에 항상 작게 띄워둘 것. 벌칙 게임이 불편해지는
 // 지점은 대부분 "빠져나갈 방법이 없을 때" 생긴다.
 
@@ -59,7 +59,7 @@ export const PENALTIES: Penalty[] = [
   { id: 'l2-20', level: 2, isDrinking: false, text: '다음 판까지 3인칭으로 말하기 ("민수는 배고픕니다")' },
 
   // ─── LEVEL 3 : 매움 ────────────────────────────────────────────
-  // 전부 거부 가능. 거부하면 한 잔.
+  // 전부 넘길 수 있다.
   { id: 'l3-01', level: 3, isDrinking: true, text: '원샷' },
   { id: 'l3-02', level: 3, isDrinking: true, text: '진실 게임: 아무나 질문 하나. 대답 못 하면 한 잔' },
   { id: 'l3-03', level: 3, isDrinking: true, text: '다음 판에 또 걸리면 두 잔. 아니면 통과' },
@@ -112,7 +112,7 @@ export const PENALTIES: Penalty[] = [
   { id: 'c2-11', level: 2, isDrinking: false, audience: 'couple', text: '상대가 좋아하는 음식 세 개 대기. 하나라도 틀리면 한 번 더' },
   { id: 'c2-12', level: 2, isDrinking: false, audience: 'couple', text: '오늘 상대에게 미안했던 일 하나 사과하기' },
 
-  // 커플 LEVEL 3 — 전부 거부 가능. 거부하면 한 잔.
+  // 커플 LEVEL 3 — 전부 넘길 수 있다.
   { id: 'c3-01', level: 3, isDrinking: true, audience: 'couple', text: '러브샷 원샷' },
   { id: 'c3-02', level: 3, isDrinking: true, audience: 'couple', text: '상대가 질문 하나. 대답 못 하면 한 잔' },
   { id: 'c3-03', level: 3, isDrinking: false, audience: 'couple', text: '볼에 뽀뽀' },

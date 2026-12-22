@@ -18,7 +18,7 @@
 }
 
 .tp__q {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 800;
   text-align: center;
   letter-spacing: -0.02em;
@@ -30,11 +30,11 @@
   gap: 10px;
 }
 .tp__option {
-  min-height: 84px;
+  min-height: clamp(110px, 19vh, 170px);
   border-radius: var(--r-md);
   background: var(--board);
   border: 1px solid var(--line);
-  font-size: 19px;
+  font-size: 23px;
   font-weight: 700;
 }
 .tp__option:active {
@@ -67,4 +67,31 @@
 }
 .tp__verdict.is-good {
   color: var(--turf);
+}
+
+.tp__face {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 5px solid;
+  background: var(--board);
+  display: grid;
+  place-items: center;
+  font-size: 64px;
+  line-height: 1;
+}
+/* 보기마다 다른 색. 정답이 아니라 자리를 구분하는 색이다 */
+.tp__option {
+  --o: #4ea8ff;
+  background: color-mix(in srgb, var(--o) 20%, var(--board));
+  border: 2px solid color-mix(in srgb, var(--o) 60%, var(--board));
+}
+.tp__option.o1 {
+  --o: #ff7ab8;
+}
+.tp__option.o2 {
+  --o: #38d4c8;
+}
+.tp__option.o3 {
+  --o: #ffb020;
 }

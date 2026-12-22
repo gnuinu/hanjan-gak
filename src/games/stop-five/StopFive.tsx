@@ -12,6 +12,7 @@ import {
   ranking,
   verdictOf,
 } from './judge';
+import '../telepathy/telepathy.css'; // 얼굴 동그라미를 같이 쓴다
 import './stop.css';
 
 /** 시작 탭이 튀어서 곧바로 멈춰 버리는 걸 막는다 */
@@ -119,21 +120,21 @@ export function StopFive({ players, onFinish }: GameProps) {
             const lost = loserIds.includes(players[idx].id);
             return (
               <div key={players[idx].id} className={`stop__row ${lost ? 'is-loser' : ''}`}>
-                <span className="stop__rank mono">{rank === 0 ? '🎯' : rank + 1}</span>
+                <span className="stop__rank mono">{rank + 1}</span>
                 <span className="stop__who">
                   {players[idx].emoji} {players[idx].name}
                 </span>
                 <span className="stop__time mono">
                   {isTimeout(ms) ? '시간 초과' : `${formatSec(ms)}초`}
                 </span>
-                <span className="stop__gap mono">{isTimeout(ms) ? '—' : formatGap(ms)}</span>
+                <span className="stop__gap mono">{isTimeout(ms) ? '' : formatGap(ms)}</span>
               </div>
             );
           })}
         </div>
         <div className="stage__foot">
           <button className="btn btn--danger btn--lg" onClick={() => onFinish(loserIds)}>
-            {loserNames.join(', ')} — 벌칙 뽑기
+            {loserNames.join(', ')} 벌칙 뽑기
           </button>
         </div>
       </div>
@@ -159,7 +160,7 @@ export function StopFive({ players, onFinish }: GameProps) {
         </div>
         <div className="stage__foot">
           <button className="btn btn--primary btn--lg" onClick={next}>
-            {last ? '결과 보기' : `다음 — ${players[turn + 1].name}`}
+            {last ? '결과 보기' : `다음은 ${players[turn + 1].name}`}
           </button>
         </div>
       </div>
@@ -180,26 +181,27 @@ export function StopFive({ players, onFinish }: GameProps) {
       </div>
 
       <div className="stop__center">
+        <div className="tp__face" style={{ borderColor: players[turn].color }}>{players[turn].emoji}</div>
         <div className="stop__who" style={{ color: players[turn].color }}>
-          {players[turn].emoji} {players[turn].name}
+          {players[turn].name}
         </div>
 
         {phase === 'brief' ? (
           <>
             <div className="stop__cue display">탭하면 시작</div>
-            <div className="stop__target mono">{formatSec(TARGET_MS)}초에 다시 탭</div>
+            <div className="stop__target">{formatSec(TARGET_MS)}초에 다시 탭</div>
           </>
         ) : blind ? (
           <>
             {/* 가린 뒤에는 화면에 아무 박자도 두지 않는다. 깜빡이는 게 하나라도
                 있으면 그걸 세면서 맞추게 돼서 게임이 아니게 된다. */}
             <div className="stop__mask display">?</div>
-            <div className="stop__target mono">감으로 {formatSec(TARGET_MS)}초</div>
+            <div className="stop__target">감으로 {formatSec(TARGET_MS)}초</div>
           </>
         ) : (
           <>
             <div className="stop__clock display mono">{formatSec(shown)}</div>
-            <div className="stop__target mono">{formatSec(REVEAL_MS)}초까지만 보인다</div>
+            <div className="stop__target">{formatSec(REVEAL_MS)}초까지만 보인다</div>
           </>
         )}
       </div>

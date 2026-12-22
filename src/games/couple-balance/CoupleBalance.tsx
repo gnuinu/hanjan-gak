@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { GameProps } from '../../domain/game';
 import { mulberry32, pick } from '../../domain/rng';
 import { BALANCE_QUESTIONS } from '../../data/balance';
+import { GameLabel } from '../../ui/GameIcon';
 import { sfx } from '../../ui/feedback';
 import './couple.css';
 
@@ -53,7 +54,7 @@ export function CoupleBalance({ players, seed, onFinish }: GameProps) {
     return (
       <div className="stage cb">
         <div className="stage__head">
-          <span className="muted">💞 커플 밸런스</span>
+          <GameLabel id="couple-balance">커플 밸런스</GameLabel>
         </div>
         <div className="stage__body cb__reveal">
           <div className="cb__q">{question.q}</div>
@@ -76,7 +77,7 @@ export function CoupleBalance({ players, seed, onFinish }: GameProps) {
         </div>
         <div className="stage__foot">
           <button className="btn btn--danger btn--lg" onClick={() => onFinish([loser.id])}>
-            {loser.name} — 벌칙 뽑기
+            {loser.name} 벌칙 뽑기
           </button>
         </div>
       </div>
@@ -101,7 +102,7 @@ export function CoupleBalance({ players, seed, onFinish }: GameProps) {
   return (
     <div className="stage cb">
       <div className="stage__head">
-        <span className="muted">💞 커플 밸런스</span>
+        <GameLabel id="couple-balance">커플 밸런스</GameLabel>
         <span className="topbar__spacer" />
         <span className="mono muted" style={{ color: actor.color }}>
           {actor.name}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { GameProps } from '../../domain/game';
 import { Countdown } from '../../ui/Countdown';
+import { GameLabel } from '../../ui/GameIcon';
 import { sfx } from '../../ui/feedback';
 import { assignKeys, seatOfCode } from '../../domain/keys';
 import {
@@ -23,6 +24,9 @@ type Phase = 'brief' | 'countdown' | 'play';
 export function Nunchi({ players, onFinish }: GameProps) {
   const total = players.length;
   const keys = useMemo(() => assignKeys(total), [total]);
+
+  // 휴대폰에서는 자판 대신 화면의 자기 칸을 누른다. 여러 손가락이 한꺼번에 닿아도 칸마다 따로 받는다.
+  const [touch] = useState(() => window.matchMedia('(pointer: coarse)').matches);
 
   const [phase, setPhase] = useState<Phase>('brief');
   const [state, setState] = useState<NunchiState>(initialNunchi);
@@ -110,11 +114,12 @@ export function Nunchi({ players, onFinish }: GameProps) {
   }, [finish, keys, phase, press, state.losers, state.status]);
 
   if (phase === 'brief') {
-    return <Brief players={players} keys={keys} onStart={() => setPhase('countdown')} />;
+    return <Brief players={players} keys={keys} touch={touch} onStart={() => setPhase('countdown')} />;
   }
   if (phase === 'countdown') {
     return (
       <Countdown
+        icon="nunchi"
         title="눈치게임"
         tagline="아무나, 아무 때나. 겹치면 같이 죽는다"
         onDone={() => {
@@ -129,10 +134,10 @@ export function Nunchi({ players, onFinish }: GameProps) {
   const left = silentPlayers(state, total);
 
   return (
-    <div className={`stage nunchi ${over ? 'is-over' : ''}`}>
+    <div className={`stage nunchi ${over ? 'is-over' : ''} ${touch ? 'is-touch' : ''}`}>
       <div className="stage__head">
-        <span className="muted">눈치게임</span>
-        <span className="nc-left mono">{left.length}명 남음</span>
+        <GameLabel id="nunchi">눈치게임</GameLabel>
+        <span className="nc-left">{left.length}명 남음</span>
       </div>
 
       <div className="nc-board">
@@ -142,7 +147,7 @@ export function Nunchi({ players, onFinish }: GameProps) {
               {state.status === 'collision' ? '동시에 외쳤다' : '혼자 남았다'}
             </div>
             <div className="nc-verdict__who display">
-              {state.losers.map((i) => players[i].name).join(' · ')}
+              {state.losers.map((i) => players[i].name).join(', ')}
             </div>
             <div className="hint">
               {state.status === 'collision'
@@ -179,12 +184,10 @@ export function Nunchi({ players, onFinish }: GameProps) {
               onPointerDown={() => press(i)}
               disabled={over}
             >
-              <span className="nc-seat__key mono">{keys[i].toUpperCase()}</span>
-              <span className="nc-seat__name">
-                {p.emoji} {p.name}
-              </span>
-              <span className="nc-seat__state mono">
-                {lost ? '걸림' : order >= 0 ? `${order + 1} · ${fmt(times[order])}` : '…'}
+              {touch ? <span className="nc-seat__face">{p.emoji}</span> : <span className="nc-seat__key mono">{keys[i].toUpperCase()}</span>}
+              <span className="nc-seat__name">{touch ? p.name : `${p.emoji} ${p.name}`}</span>
+              <span className="nc-seat__state">
+                {lost ? '걸림' : order >= 0 ? `${order + 1}번, ${fmt(times[order])}` : '눈치 보는 중'}
               </span>
             </button>
           );
@@ -194,7 +197,7 @@ export function Nunchi({ players, onFinish }: GameProps) {
       {over && (
         <div className="stage__foot">
           <button className="btn btn--danger btn--lg" onClick={() => finish(state.losers)}>
-            {state.losers.map((i) => players[i].name).join(' · ')} — 벌칙 뽑기
+            {state.losers.map((i) => players[i].name).join(', ')} 벌칙 뽑기
           </button>
         </div>
       )}
@@ -203,24 +206,26 @@ export function Nunchi({ players, onFinish }: GameProps) {
 }
 
 function fmt(ms: number | undefined): string {
-  return ms === undefined ? '' : `${(ms / 1000).toFixed(1)}s`;
+  return ms === undefined ? '' : `${(ms / 1000).toFixed(1)}초`;
 }
 
 // ─── 시작 전 안내 ────────────────────────────────────────────
 function Brief({
   players,
   keys,
+  touch,
   onStart,
 }: {
   players: GameProps['players'];
   keys: string[];
+  touch: boolean;
   onStart: () => void;
 }) {
   return (
     <div className="stage nunchi-brief">
       <div className="nc-brief__title display">눈치게임</div>
       <ol className="nc-brief__rules">
-        <li>순서 없이, 아무나 다음 숫자를 외친다 — 자기 키를 누르면 외친 거다.</li>
+        <li>순서 없이, 아무나 다음 숫자를 외친다. {touch ? '화면에서 자기 칸을' : '자기 키를'} 누르면 외친 것이다.</li>
         <li>두 명 이상이 동시에 누르면 그 사람들이 전부 걸린다.</li>
         <li>
           <b>{players.length - 1}</b>번까지 나가면, 끝까지 안 누른 한 명이 걸린다.
@@ -230,21 +235,19 @@ function Brief({
       <div className="nc-brief__keys">
         {players.map((p, i) => (
           <div key={p.id} className="nc-brief__row">
-            <span className="nc-brief__cap mono" style={{ borderColor: p.color, color: p.color }}>
-              {keys[i].toUpperCase()}
+            <span className={`nc-brief__cap ${touch ? 'is-face' : 'mono'}`} style={{ borderColor: p.color, color: p.color }}>
+              {touch ? p.emoji : keys[i].toUpperCase()}
             </span>
-            <span>
-              {p.emoji} {p.name}
-            </span>
+            <span>{touch ? p.name : `${p.emoji} ${p.name}`}</span>
           </div>
         ))}
       </div>
 
-      <div className="hint center">키보드 앞에 둘러앉아 각자 자기 키에 손가락을 올린다.</div>
+      <div className="hint center">{touch ? '폰을 가운데 놓고, 각자 자기 칸 위에 손가락을 준비한다.' : '키보드 앞에 둘러앉아 각자 자기 키에 손가락을 올린다.'}</div>
 
       <div className="stage__foot">
         <button className="btn btn--primary btn--lg" onClick={onStart}>
-          시작 <span className="nc-brief__space mono">Space</span>
+          시작 {!touch && <span className="nc-brief__space mono">Space</span>}
         </button>
       </div>
     </div>

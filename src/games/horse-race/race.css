@@ -121,7 +121,6 @@
   right: 5px;
   font-family: var(--font-mono);
   font-size: 9px;
-  letter-spacing: 0.1em;
   color: var(--paper);
   opacity: 0.75;
 }
@@ -161,7 +160,7 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
-  font-size: 11px;
+  font-size: 14px;
   color: var(--muted);
   padding-left: 2px;
 }
@@ -169,7 +168,7 @@
   display: inline-block;
   min-width: 15px;
   text-align: center;
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 700;
   color: #0d1224;
   background: var(--muted);
@@ -314,7 +313,7 @@
   stroke-width: 1;
 }
 .horse__face {
-  font-size: 10px;
+  font-size: 14px;
 }
 .horse__boot,
 .horse__arm {

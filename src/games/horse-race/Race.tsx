@@ -5,6 +5,7 @@ import { Horse, coatOf, type HorseState } from './Horse';
 import { Grandstand } from './Grandstand';
 import { Countdown } from '../../ui/Countdown';
 import { TargetPicker } from '../../ui/TargetPicker';
+import { GameLabel } from '../../ui/GameIcon';
 import { sfx } from '../../ui/feedback';
 import { useSession } from '../../store/session';
 import './race.css';
@@ -83,13 +84,13 @@ export function Race({ players, seed, onFinish }: GameProps) {
   const leaderName = players[positions.indexOf(Math.max(...positions))]?.name;
 
   if (phase === 'ready') {
-    return <Countdown title="경마" tagline="꼴찌가 마신다" onDone={() => setPhase('running')} />;
+    return <Countdown icon="horse-race" title="경마" tagline="꼴찌가 마신다" onDone={() => setPhase('running')} />;
   }
 
   return (
     <div className="stage">
       <div className="stage__head">
-        <span className="muted">🏇 경마</span>
+        <GameLabel id="horse-race">경마</GameLabel>
         <span className="topbar__spacer" />
         <span className="mono muted">
           {phase === 'done' ? 'FINISH' : `${Math.round((frame / race.events.length) * 100)}%`}
@@ -156,12 +157,12 @@ export function Race({ players, seed, onFinish }: GameProps) {
           (targetMode ? (
             <TargetPicker
               players={players}
-              title={`1등 ${players[winnerHorse].name} — 마실 사람 지목!`}
+              title={`1등 ${players[winnerHorse].name}, 마실 사람 지목!`}
               onPick={(id) => onFinish([id])}
             />
           ) : (
             <button className="btn btn--primary btn--lg" onClick={() => onFinish([players[lastHorse].id])}>
-              꼴찌: {players[lastHorse].name} — 벌칙 뽑기
+              {players[lastHorse].name} 꼴찌, 벌칙 뽑기
             </button>
           ))}
       </div>

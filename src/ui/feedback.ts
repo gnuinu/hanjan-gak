@@ -34,6 +34,27 @@ function play(tones: Tone[]) {
   }
 }
 
+/** 잡음을 걸러 만든 타격음 */
+function thump(dur: number, from: number, to: number, gain: number) {
+  if (!useSession.getState().settings.sound) return;
+  const ac = audio();
+  if (!ac) return;
+  const len = Math.ceil(ac.sampleRate * dur);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2;
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(from, ac.currentTime);
+  lp.frequency.exponentialRampToValueAtTime(to, ac.currentTime + dur);
+  const amp = ac.createGain();
+  amp.gain.value = gain;
+  src.connect(lp).connect(amp).connect(ac.destination);
+  src.start();
+}
+
 function buzz(pattern: number | number[]) {
   if (!useSession.getState().settings.haptics) return;
   navigator.vibrate?.(pattern);
@@ -57,6 +78,20 @@ export const sfx = {
       { freq: 784, dur: 0.16, delay: 0.1 },
     ]);
     buzz([20, 40, 40]);
+  },
+  /** 바늘이 칸을 지나는 딸깍 */
+  ratchet() {
+    thump(0.03, 5200, 1800, 0.3);
+    buzz(5);
+  },
+  /** 폭탄 */
+  boom() {
+    thump(0.9, 2600, 60, 0.9);
+    play([
+      { freq: 90, dur: 0.5, type: 'sine', gain: 0.4 },
+      { freq: 52, dur: 0.8, delay: 0.06, type: 'sine', gain: 0.4 },
+    ]);
+    buzz([90, 40, 220]);
   },
   /** 무사 통과 */
   safe() {

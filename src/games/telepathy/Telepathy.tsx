@@ -3,6 +3,7 @@ import type { GameProps } from '../../domain/game';
 import { mulberry32, pick } from '../../domain/rng';
 import { TOPICS } from '../../data/topics';
 import { judgeTelepathy } from './judge';
+import { GameLabel } from '../../ui/GameIcon';
 import { sfx } from '../../ui/feedback';
 import './telepathy.css';
 
@@ -34,7 +35,7 @@ export function Telepathy({ players, seed, onFinish }: GameProps) {
     return (
       <div className="stage tp">
         <div className="stage__head">
-          <span className="muted">🧠 텔레파시</span>
+          <GameLabel id="telepathy">텔레파시</GameLabel>
         </div>
         <div className="stage__body tp__reveal">
           <div className="tp__q">{topic.q}</div>
@@ -61,8 +62,8 @@ export function Telepathy({ players, seed, onFinish }: GameProps) {
             onClick={() => onFinish(verdict.loserIndices.map((i) => players[i].id))}
           >
             {verdict.synced
-              ? '통과 — 벌칙 없음'
-              : `${verdict.loserIndices.map((i) => players[i].name).join(', ')} — 벌칙 뽑기`}
+              ? '벌칙 없이 통과'
+              : `${verdict.loserIndices.map((i) => players[i].name).join(', ')} 벌칙 뽑기`}
           </button>
         </div>
       </div>
@@ -73,10 +74,11 @@ export function Telepathy({ players, seed, onFinish }: GameProps) {
     return (
       <button className="stage tp tp__handoff" onPointerDown={() => setPhase('answer')}>
         <div className="muted">폰을 넘기세요</div>
+        <div className="tp__face" style={{ borderColor: player.color }}>{player.emoji}</div>
         <div className="tp__who display" style={{ color: player.color }}>
-          {player.emoji} {player.name}
+          {player.name}
         </div>
-        <div className="muted">준비됐으면 탭 · 남들이 못 보게</div>
+        <div className="muted">준비되면 누르세요. 남들이 못 보게요</div>
         <div className="mono muted">
           {turn + 1} / {players.length}
         </div>
@@ -87,7 +89,7 @@ export function Telepathy({ players, seed, onFinish }: GameProps) {
   return (
     <div className="stage tp">
       <div className="stage__head">
-        <span className="muted">🧠 텔레파시</span>
+        <GameLabel id="telepathy">텔레파시</GameLabel>
         <span className="topbar__spacer" />
         <span className="mono muted" style={{ color: player.color }}>
           {player.name}
@@ -97,7 +99,7 @@ export function Telepathy({ players, seed, onFinish }: GameProps) {
         <div className="tp__q">{topic.q}</div>
         <div className="tp__options">
           {topic.options.map((opt, i) => (
-            <button key={opt} className="tp__option" onClick={() => choose(i)}>
+            <button key={opt} className={`tp__option o${i}`} onClick={() => choose(i)}>
               {opt}
             </button>
           ))}

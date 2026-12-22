@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useRound } from '../store/round';
@@ -6,6 +6,8 @@ import { useSession } from '../store/session';
 import { drawPenalty } from '../domain/penalty';
 import { findGame } from '../games/registry';
 import { Button } from '../ui/Button';
+import { GameIcon, GameLabel } from '../ui/GameIcon';
+import { burstFrom } from '../ui/burst';
 import { FlipText } from '../ui/FlipText';
 import { sfx } from '../ui/feedback';
 import './result.css';
@@ -21,9 +23,12 @@ export function ResultScreen() {
   const replaceLastPenalty = useSession((s) => s.replaceLastPenalty);
 
   const [revealed, setRevealed] = useState(false);
+  const card = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (revealed) sfx.reveal();
+    if (!revealed) return;
+    sfx.reveal();
+    burstFrom(card.current, ['#ffb020', '#e4483c', '#4ea8ff', '#38d4c8', '#f2efe6'], { count: 80, speed: 720 });
   }, [revealed]);
 
   if (!last) return <Navigate to="/games" replace />;
@@ -43,7 +48,12 @@ export function ResultScreen() {
   return (
     <div className="screen result">
       <div className="screen__body result__body">
-        <div className="result__label muted">{game?.meta.emoji} 걸렸습니다</div>
+        <div className="result__faces">
+          {losers.map((p) => (
+            <span key={p.id} className="result__face" style={{ borderColor: p.color }}>{p.emoji}</span>
+          ))}
+        </div>
+        <GameLabel id={last.gameId}>{game?.meta.title}에서 걸렸습니다</GameLabel>
 
         <div className="result__names">
           {losers.map((p) => (
@@ -53,7 +63,8 @@ export function ResultScreen() {
         </div>
 
         <motion.button
-          className="penalty"
+          ref={card}
+          className={`penalty ${revealed ? '' : 'is-back'}`}
           onClick={() => !revealed && setRevealed(true)}
           initial={false}
           animate={{ rotateY: revealed ? 0 : 180 }}
@@ -64,14 +75,15 @@ export function ResultScreen() {
             <div className="penalty__face">
               <span className={`penalty__level lv${last.penalty.level}`}>
                 {['순함', '보통', '매움'][last.penalty.level - 1]}
-                {last.penalty.isDrinking ? ' · 음주' : ''}
+                {last.penalty.isDrinking ? ', 음주' : ''}
               </span>
               <span className="penalty__text">{last.penalty.text}</span>
             </div>
           ) : (
             <div className="penalty__back" style={{ transform: 'rotateY(180deg)' }}>
-              <span className="display">벌칙</span>
-              <span className="hint">탭해서 뒤집기</span>
+              <GameIcon id="glass" size={56} />
+              <span className="display">벌칙 카드</span>
+              <span className="penalty__cue">눌러서 뒤집기</span>
             </div>
           )}
         </motion.button>
@@ -93,7 +105,7 @@ export function ResultScreen() {
           벌칙 다시 뽑기
         </button>
         <p className="hint center">
-          매움(레벨 3) 벌칙은 언제든 거부 가능. 거부하면 대신 한 잔.
+          내키지 않는 벌칙은 그냥 넘겨도 됩니다.
         </p>
       </div>
     </div>
