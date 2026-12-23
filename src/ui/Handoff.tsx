@@ -20,7 +20,7 @@ export function Handoff({ player, what, done, total, onReady }: Props) {
       className="stage handoff"
       style={{ '--c': player.color } as CSSProperties}
       onClick={() => {
-        sfx.tap();
+        sfx.handoff();
         onReady();
       }}
     >

@@ -6,6 +6,7 @@ import { drawPenalty } from '../domain/penalty';
 import { randomSeed } from '../domain/rng';
 import { useSession } from '../store/session';
 import { useRound } from '../store/round';
+import { sfx } from '../ui/feedback';
 import { useWakeLock } from '../ui/useWakeLock';
 import './play.css';
 
@@ -53,7 +54,14 @@ export function PlayScreen() {
   return (
     <>
       <Component players={players} seed={seed} onFinish={onFinish} />
-      <button className="bail" onClick={() => nav('/games')} aria-label="그만두기">
+      <button
+        className="bail"
+        onClick={() => {
+          sfx.cancel();
+          nav('/games');
+        }}
+        aria-label="그만두기"
+      >
         ✕
       </button>
     </>
