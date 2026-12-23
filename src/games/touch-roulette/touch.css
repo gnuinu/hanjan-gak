@@ -21,14 +21,15 @@
 
 .touch__ghost {
   position: absolute;
-  width: 84px;
-  height: 84px;
-  margin: -42px 0 0 -42px;
+  --size: min(84px, 17vw, 17vh);
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
   border-radius: 50%;
   border: 3px dashed;
   display: grid;
   place-items: center;
-  font-size: 34px;
+  font-size: calc(var(--size) * 0.42);
   opacity: 0.75;
   animation: touch-breathe 2.2s ease-in-out infinite;
 }
@@ -46,47 +47,140 @@
 
 .touch__dot {
   position: fixed;
-  width: 116px;
-  height: 116px;
+  --size: min(124px, 31vw);
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
   border-radius: 50%;
-  border: 5px solid var(--line);
-  background: rgba(20, 25, 46, 0.85);
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c) 46%, #14192e), #14192e 72%);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
   display: grid;
   place-content: center;
   gap: 2px;
   text-align: center;
   pointer-events: none;
-  transition: opacity 0.2s ease;
+  animation: touch-land 0.32s cubic-bezier(0.3, 1.7, 0.5, 1);
+  transition: transform 0.14s ease-out, opacity 0.3s, background 0.3s, box-shadow 0.14s;
+}
+@keyframes touch-land {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+.touch__ring {
+  position: absolute;
+  inset: -7px;
+  transform: rotate(-90deg);
+}
+.touch__ring circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--c) 34%, #14192e);
+  stroke-width: 5;
+}
+.touch__ring .is-fill {
+  stroke: var(--c);
+  stroke-width: 7;
 }
 .touch__dot-emoji {
-  font-size: 36px;
+  font-size: 40px;
   line-height: 1.1;
 }
 .touch__dot-name {
-  font-size: 14px;
-  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+}
+.touch__dot.is-lit {
+  transform: scale(1.16);
+  background: radial-gradient(circle at 50% 40%, #fff3d0, var(--c) 78%);
+  color: #10131f;
+  box-shadow: 0 0 60px var(--c);
+  transition-duration: 0.04s;
 }
 .touch__dot.is-hit {
-  border-color: var(--amber);
-  box-shadow: 0 0 0 6px rgba(255, 176, 32, 0.22), 0 0 40px rgba(255, 176, 32, 0.45);
+  z-index: 2;
+  transform: scale(1.4);
+  background: radial-gradient(circle at 50% 40%, #fff3d0, var(--c) 78%);
+  color: #10131f;
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--c) 30%, transparent), 0 0 90px var(--c);
+  transition: transform 0.4s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
 .touch__dot.is-dim {
-  opacity: 0.25;
+  opacity: 0.2;
+  transform: scale(0.7);
 }
-
-.touch__gauge {
+.touch__wave {
   position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 16px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--board);
-  overflow: hidden;
+  inset: 0;
+  border-radius: 50%;
+  border: 10px solid var(--c);
+  animation: touch-wave 0.8s ease-out both;
 }
-.touch__gauge-fill {
+@keyframes touch-wave {
+  to {
+    transform: scale(9);
+    opacity: 0;
+    border-width: 1px;
+  }
+}
+.touch__dot.is-a {
+  --c: #ffb020 !important;
+}
+.touch__dot.is-b {
+  --c: #4ea8ff !important;
+}
+.touch__links {
+  position: fixed;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  background: var(--amber);
+  pointer-events: none;
+  animation: touch-fade 0.4s ease-out;
+}
+.touch__links polygon {
+  stroke-width: 6;
+  stroke-linejoin: round;
+  stroke-dasharray: 2 14;
+  stroke-linecap: round;
+}
+.touch__links .is-a {
+  fill: rgba(255, 176, 32, 0.12);
+  stroke: #ffb020;
+}
+.touch__links .is-b {
+  fill: rgba(78, 168, 255, 0.12);
+  stroke: #4ea8ff;
+}
+@keyframes touch-fade {
+  from {
+    opacity: 0;
+  }
+}
+.touch__say {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 28px;
+  color: var(--amber);
+  pointer-events: none;
+  z-index: 3;
+  text-shadow: 0 0 10px #0b1020, 0 0 10px #0b1020, 0 2px 4px #0b1020;
+}
+.touch__foot {
+  min-height: calc(var(--safe-b) + 96px);
+  justify-content: flex-end;
+}
+@media (prefers-reduced-motion: reduce) {
+  .touch__dot,
+  .touch__wave,
+  .touch__links {
+    animation: none;
+  }
+  .touch__wave {
+    display: none;
+  }
 }
 
 .touch__teams {
@@ -98,6 +192,7 @@
   padding: 24px;
   align-content: center;
   background: rgba(11, 16, 32, 0.9);
+  animation: touch-fade 0.3s ease-out;
 }
 .touch__team {
   background: var(--board);
@@ -110,7 +205,10 @@
 }
 .touch__team-h {
   font-size: 22px;
-  color: var(--amber);
+  color: #ffb020;
+}
+.touch__team:nth-child(2) .touch__team-h {
+  color: #4ea8ff;
 }
 
 .seg {
@@ -130,4 +228,16 @@
   background: var(--board-2);
   color: var(--paper);
   font-weight: 700;
+}
+@media (max-width: 360px) {
+  .stage:has(> .touch) .gamelabel,
+  .stage:has(> .touch) .seg button {
+    white-space: nowrap;
+  }
+  .stage:has(> .touch) .seg button {
+    padding-inline: 8px;
+  }
+  .touch__guide-big {
+    font-size: 20px;
+  }
 }

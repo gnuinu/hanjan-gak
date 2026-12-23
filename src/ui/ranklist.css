@@ -1,0 +1,105 @@
+.rank {
+  flex: 1;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 16px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: clamp(3px, 0.8vh, 10px);
+  overflow-y: auto;
+}
+.rank__row {
+  position: relative;
+  flex: 0 1 62px;
+  min-height: 28px;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 12px 6px;
+  border-radius: var(--r-sm);
+  background: rgba(20, 25, 46, 0.86);
+  text-align: left;
+  animation: rank-row 0.4s calc(var(--i) * 130ms) cubic-bezier(0.2, 1, 0.3, 1) both;
+}
+@keyframes rank-row {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.rank__who {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rank__no {
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 15px;
+}
+.rank__value {
+  font-size: 16px;
+  font-weight: 700;
+}
+.rank__sub {
+  font-size: 15px;
+  color: var(--muted);
+  text-align: right;
+  min-width: 62px;
+}
+.rank__bar {
+  position: absolute;
+  inset: auto 12px 3px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.has-middle .rank__bar {
+  background: linear-gradient(90deg, transparent calc(50% - 1px), var(--amber) 0 calc(50% + 1px), transparent 0), rgba(255, 255, 255, 0.07);
+}
+.rank__bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+  background: var(--c);
+  animation: rank-bar 0.6s calc(var(--i) * 130ms + 0.15s) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes rank-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+.rank__row.is-loser {
+  background: #5a1f22;
+}
+.rank__row.is-loser .rank__no,
+.rank__row.is-loser .rank__sub {
+  color: #ffb3a8;
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .rank {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: safe center;
+    gap: 4px 12px;
+    max-width: 760px;
+  }
+  /* 두 줄로 나뉘면 눈금 이름이 막대와 맞지 않는다 */
+  .rank > :not(.rank__row) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rank__row,
+  .rank__bar i {
+    animation: none;
+  }
+}

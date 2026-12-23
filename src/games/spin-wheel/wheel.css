@@ -6,25 +6,69 @@
   gap: 18px;
   padding: 8px 12px;
 }
+/* 커진 판과 빛살은 제목 아래로 지나가고, 화면 밖으로는 안 나간다 */
+.stage:has(> .wheel) {
+  overflow: hidden;
+}
+.stage:has(> .wheel) > .stage__head,
+.stage:has(> .wheel) > .stage__foot {
+  position: relative;
+  z-index: 1;
+}
+.wheel__box {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
 .wheel__svg {
+  position: relative;
   width: min(94vw, 58vh, 560px);
   height: auto;
   overflow: visible;
   filter: drop-shadow(0 14px 34px rgba(0, 0, 0, 0.55));
+  touch-action: none;
+  /* 멈출 때쯤 바늘 쪽으로 다가간다 */
+  transform-origin: 50% 12%;
+  transition: transform 1.1s cubic-bezier(0.3, 0, 0.3, 1);
+}
+.is-idle .wheel__svg {
+  cursor: grab;
+}
+.is-close .wheel__svg {
+  transform: scale(1.5);
+}
+.is-done .wheel__svg {
+  transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 .wheel__slice {
   stroke: #1a0d05;
-  stroke-width: 1.6;
+  stroke-width: 1.2;
   transition: opacity 0.4s;
 }
 .wheel__slice.is-out {
-  opacity: 0.28;
+  opacity: 0.22;
+}
+.wheel__slice.is-hit {
+  stroke: #fff3d0;
+  stroke-width: 2.6;
 }
 .wheel__label {
   transition: opacity 0.4s;
+  pointer-events: none;
 }
 .wheel__label.is-out {
-  opacity: 0.45;
+  opacity: 0.4;
+}
+.wheel__label.is-hit > g {
+  animation: wheel-pop 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes wheel-pop {
+  40% {
+    transform: scale(1.4);
+  }
+  100% {
+    transform: scale(1.18);
+  }
 }
 .wheel__bulb {
   fill: #ffdc8a;
@@ -49,13 +93,85 @@
 .wheel__hub {
   font-family: var(--font-display);
   fill: var(--amber);
+  pointer-events: none;
+}
+/* 당첨되면 판 뒤에서 빛살이 돈다 */
+.wheel__rays {
+  position: absolute;
+  width: 190%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--c) 55%, transparent) 0 9deg, transparent 9deg 20deg);
+  -webkit-mask: radial-gradient(circle, #000 28%, transparent 68%);
+  mask: radial-gradient(circle, #000 28%, transparent 68%);
+  animation:
+    wheel-rays 26s linear infinite,
+    wheel-in 0.5s ease-out;
+}
+@keyframes wheel-rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes wheel-in {
+  from {
+    opacity: 0;
+  }
 }
 .wheel__say {
+  position: relative;
   font-size: 32px;
   min-height: 40px;
+  padding: 5px 22px;
+  border-radius: 999px;
+  transition: background 0.3s;
+}
+.is-close .wheel__say {
+  background: rgba(9, 12, 26, 0.88);
+}
+.wheel__name {
+  display: inline-block;
+  animation: wheel-name 0.16s ease-out;
+}
+.is-done .wheel__name {
+  animation: wheel-pop2 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes wheel-name {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+@keyframes wheel-pop2 {
+  from {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+/* 낮고 넓은 화면에서는 판 옆에 이름을 둔다 */
+@media (max-height: 480px) and (orientation: landscape) {
+  .wheel {
+    flex-direction: row;
+    gap: 40px;
+  }
+  .wheel__svg {
+    width: min(50vw, 60vh);
+  }
+  .wheel__say {
+    min-width: 200px;
+    text-align: center;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wheel__bulb {
+  .wheel__bulb,
+  .wheel__rays,
+  .wheel__name,
+  .wheel__label.is-hit > g {
     animation: none;
+  }
+  .wheel__svg,
+  .is-close .wheel__svg {
+    transition: none;
+    transform: none;
   }
 }

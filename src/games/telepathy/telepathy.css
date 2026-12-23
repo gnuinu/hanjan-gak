@@ -1,97 +1,217 @@
-.tp__handoff {
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  text-align: center;
+.tp {
+  overflow: hidden;
 }
-.tp__who {
-  font-size: 40px;
-}
-
 .tp__choose,
 .tp__reveal {
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 18px;
-  padding: 20px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 12px 16px;
+}
+.tp__q {
+  font-size: clamp(28px, 8vw, 40px);
+  text-align: center;
 }
 
-.tp__q {
-  font-size: 28px;
-  font-weight: 800;
-  text-align: center;
-  letter-spacing: -0.02em;
+/* 보기마다 다른 색. 정답이 아니라 자리를 구분하는 색이다 */
+.o0 {
+  --o: #4ea8ff;
+}
+.o1 {
+  --o: #ff7ab8;
+}
+.o2 {
+  --o: #38d4c8;
+}
+.o3 {
+  --o: #ffb020;
 }
 
 .tp__options {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 12px;
+}
+.tp__options.n2,
+.tp__options.n3 {
+  grid-template-columns: 1fr;
 }
 .tp__option {
-  min-height: clamp(110px, 19vh, 170px);
-  border-radius: var(--r-md);
-  background: var(--board);
-  border: 1px solid var(--line);
-  font-size: 23px;
-  font-weight: 700;
+  min-height: clamp(84px, 19vh, 170px);
+  border-radius: 22px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--o) 82%, #fff), var(--o) 60%);
+  color: #10131f;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 7vw, 34px);
+  box-shadow: 0 7px 0 color-mix(in srgb, var(--o) 55%, #000), 0 18px 30px rgba(0, 0, 0, 0.35);
+  transition: transform 0.1s, box-shadow 0.1s, opacity 0.2s;
+}
+.tp__options.n3 .tp__option {
+  min-height: clamp(70px, 14vh, 130px);
 }
 .tp__option:active {
-  background: var(--board-2);
-  border-color: var(--amber);
+  transform: translateY(6px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--o) 55%, #000);
+}
+.tp__option.is-gone {
+  opacity: 0.12;
+}
+/* 고른 답은 접혀서 위로 날아간다 */
+.tp__option.is-chosen {
+  z-index: 1;
+  animation: tp-send 0.42s 0.06s cubic-bezier(0.5, 0, 0.8, 0.4) both;
+}
+@keyframes tp-send {
+  35% {
+    transform: scale(0.92, 0.5);
+  }
+  100% {
+    transform: translateY(-90vh) scale(0.3, 0.12) rotate(12deg);
+  }
 }
 
-.tp__answers {
+.tp__groups {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+}
+.tp__group {
+  min-height: 72px;
+  display: grid;
+  grid-template-columns: minmax(72px, 28%) 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--o) 40%, #14192e), color-mix(in srgb, var(--o) 9%, #14192e) 60%);
+  transition: opacity 0.3s, background 0.3s;
+}
+.tp__opt {
+  font-size: 19px;
+}
+.tp__faces {
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
-.tp__answer {
-  display: flex;
-  justify-content: space-between;
-  padding: 12px 14px;
-  border-radius: var(--r-sm);
-  background: var(--board);
-  border: 1px solid var(--line);
+.tp__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px 4px 5px;
+  border-radius: 999px;
+  background: #0b1020;
+  box-shadow: inset 0 0 0 2px var(--c);
+  font-size: 15px;
+  font-weight: 600;
+  animation: tp-land 0.5s cubic-bezier(0.25, 1.4, 0.45, 1);
 }
-.tp__answer.is-loser {
-  border-color: var(--alert);
-  color: var(--alert);
+.tp__chip i {
+  font-style: normal;
+  font-size: 22px;
+  line-height: 1.2;
+}
+@keyframes tp-land {
+  from {
+    transform: translateY(46vh) scale(2.2) rotate(-20deg);
+    opacity: 0;
+  }
+}
+.is-over .tp__group.is-empty {
+  opacity: 0.35;
+}
+.is-over .tp__group.is-loser {
+  background: linear-gradient(90deg, #a5291f, #5a1f22);
+  box-shadow: 0 0 40px rgba(228, 72, 60, 0.45);
+  animation: tp-shake 0.45s ease-out;
+}
+@keyframes tp-shake {
+  20% {
+    transform: translateX(-10px);
+  }
+  45% {
+    transform: translateX(8px);
+  }
+  70% {
+    transform: translateX(-4px);
+  }
 }
 
 .tp__verdict {
   text-align: center;
-  font-size: 30px;
-  color: var(--alert);
+  font-size: 34px;
+  min-height: 42px;
+  color: #ff6a5c;
+}
+.tp__verdict span {
+  display: inline-block;
+  animation: tp-pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes tp-pop {
+  from {
+    transform: scale(1.8);
+    opacity: 0;
+  }
 }
 .tp__verdict.is-good {
-  color: var(--turf);
+  color: #4fd39a;
+}
+.tp__foot {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  min-height: calc(var(--safe-b) + 96px);
 }
 
-.tp__face {
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  border: 5px solid;
-  background: var(--board);
-  display: grid;
-  place-items: center;
-  font-size: 64px;
-  line-height: 1;
+/* 사람이 많거나 화면이 낮으면 줄을 좁힌다 */
+@media (max-height: 640px) {
+  .tp__choose,
+  .tp__reveal {
+    gap: 8px;
+  }
+  .tp__q {
+    font-size: 24px;
+  }
+  .tp__group {
+    min-height: 46px;
+    padding: 6px 10px;
+  }
+  .tp__chip {
+    font-size: 14px;
+    padding: 1px 9px 1px 4px;
+  }
+  .tp__chip i {
+    font-size: 17px;
+  }
+  .tp__verdict {
+    font-size: 26px;
+    min-height: 32px;
+  }
+  .tp__groups {
+    gap: 6px;
+  }
 }
-/* 보기마다 다른 색. 정답이 아니라 자리를 구분하는 색이다 */
-.tp__option {
-  --o: #4ea8ff;
-  background: color-mix(in srgb, var(--o) 20%, var(--board));
-  border: 2px solid color-mix(in srgb, var(--o) 60%, var(--board));
+@media (max-height: 480px) and (orientation: landscape) {
+  .tp__options {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .tp__options.n2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .tp__options.n3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .tp__groups {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }
-.tp__option.o1 {
-  --o: #ff7ab8;
-}
-.tp__option.o2 {
-  --o: #38d4c8;
-}
-.tp__option.o3 {
-  --o: #ffb020;
+@media (prefers-reduced-motion: reduce) {
+  .tp * {
+    animation: none !important;
+  }
 }

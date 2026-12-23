@@ -62,8 +62,11 @@ export function Nunchi({ players, onFinish }: GameProps) {
     if (next.called.length > prev.called.length) {
       setTimes((t) => [...t, performance.now() - startedAt.current]);
     }
-    if (next.status === 'playing') sfx.tick();
-    else sfx.bust();
+    if (next.status === 'playing') sfx.call(next.called.length);
+    else {
+      if (next.status === 'collision') sfx.boom();
+      sfx.bust();
+    }
   }, [total]);
 
   const press = useCallback(
@@ -80,6 +83,20 @@ export function Nunchi({ players, onFinish }: GameProps) {
   );
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  // 정적이 길어지면 심장 소리가 들리기 시작한다
+  useEffect(() => {
+    if (phase !== 'play' || state.status !== 'playing') return;
+    let beat = 0;
+    const id = window.setTimeout(() => {
+      sfx.heart();
+      beat = window.setInterval(sfx.heart, 1150);
+    }, 2600);
+    return () => {
+      window.clearTimeout(id);
+      window.clearInterval(beat);
+    };
+  }, [phase, state]);
 
   // ─── 키보드 ────────────────────────────────────────────────
   useEffect(() => {
@@ -157,17 +174,31 @@ export function Nunchi({ players, onFinish }: GameProps) {
           </div>
         ) : (
           <>
-            <div className="nc-next__label muted">다음 숫자</div>
-            <div key={state.called.length} className="nc-next display mono">
-              {nextNumber(state)}
+            <div className="nc-dial">
+              {/* 나간 사람 색으로 한 칸씩 찬다. 다 차면 남은 한 명이 걸린다 */}
+              <svg viewBox="-50 -50 100 100" aria-hidden="true">
+                {Array.from({ length: total - 1 }, (_, i) => {
+                  const step = (Math.PI * 2) / (total - 1);
+                  const pad = total > 2 ? 0.07 : 0.001;
+                  const [a0, a1] = [i * step + pad, (i + 1) * step - pad];
+                  const p = (a: number) => `${(Math.sin(a) * 46).toFixed(2)} ${(-Math.cos(a) * 46).toFixed(2)}`;
+                  return (
+                    <path
+                      key={i}
+                      d={`M${p(a0)}A46 46 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${p(a1)}`}
+                      fill="none"
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                      stroke={i < state.called.length ? players[state.called[i]].color : 'var(--line)'}
+                    />
+                  );
+                })}
+              </svg>
+              <div key={state.called.length} className="nc-next display">
+                {nextNumber(state)}
+              </div>
             </div>
-            <div className="nc-tape">
-              {state.called.map((p, i) => (
-                <span key={i} className="nc-tape__item" style={{ color: players[p].color }}>
-                  {i + 1} {players[p].name}
-                </span>
-              ))}
-            </div>
+            <div className="nc-next__label">{state.called.length ? `${players[state.called[state.called.length - 1]].name} ${state.called.length}!` : '먼저 외치는 사람이 1'}</div>
           </>
         )}
       </div>
@@ -179,15 +210,16 @@ export function Nunchi({ players, onFinish }: GameProps) {
           return (
             <button
               key={p.id}
-              className={`nc-seat ${order >= 0 ? 'is-called' : ''} ${lost ? 'is-loser' : ''}`}
-              style={{ '--seat': p.color } as CSSProperties}
+              className={`nc-seat ${order >= 0 ? 'is-called' : ''} ${lost ? 'is-loser' : ''} ${over && !lost ? 'is-safe' : ''}`}
+              style={{ '--seat': p.color, '--t': `${2.3 + ((i * 37) % 10) / 7}s`, '--d': `${-((i * 53) % 17) / 5}s` } as CSSProperties}
               onPointerDown={() => press(i)}
               disabled={over}
             >
+              {order >= 0 && !lost && <span className="nc-seat__shout display">{order + 1}!</span>}
               {touch ? <span className="nc-seat__face">{p.emoji}</span> : <span className="nc-seat__key mono">{keys[i].toUpperCase()}</span>}
-              <span className="nc-seat__name">{touch ? p.name : `${p.emoji} ${p.name}`}</span>
+              <span className="nc-seat__name">{touch ? p.name : <><i className="nc-seat__mini">{p.emoji}</i> {p.name}</>}</span>
               <span className="nc-seat__state">
-                {lost ? '걸림' : order >= 0 ? `${order + 1}번, ${fmt(times[order])}` : '눈치 보는 중'}
+                {lost ? '걸림' : order >= 0 ? fmt(times[order]) : over ? '무사' : '눈치 보는 중'}
               </span>
             </button>
           );

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameProps } from '../../domain/game';
 import { mulberry32, shuffle } from '../../domain/rng';
 import { GameLabel } from '../../ui/GameIcon';
@@ -7,6 +7,8 @@ import { sfx } from '../../ui/feedback';
 import './touch.css';
 
 const HOLD_MS = 3000;
+/** 불빛이 손가락 사이를 옮겨 다니는 횟수와 시간 */
+const HOP_MS = 2400;
 
 type Mode = 'one' | 'teams';
 
@@ -23,6 +25,13 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
   const [progress, setProgress] = useState(0);
   const [picked, setPicked] = useState<number | null>(null); // playerIndex
   const [teams, setTeams] = useState<number[][] | null>(null);
+  const [sheet, setSheet] = useState(false); // 팀 이름표는 손가락 색이 갈린 다음에
+
+  // 다 차면 손가락을 떼도 자리가 남고, 불빛이 돌며 한 명을 고른다
+  const [lit, setLit] = useState<number | null>(null);
+  const locked = useRef(false);
+  const timers = useRef<number[]>([]);
+  const heart = useRef(0);
 
   const areaRef = useRef<HTMLDivElement>(null);
   const startedAt = useRef(0);
@@ -38,9 +47,14 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
       return;
     }
     startedAt.current = performance.now();
+    heart.current = 0;
     const step = (now: number) => {
       const p = Math.min(1, (now - startedAt.current) / HOLD_MS);
       setProgress(p);
+      if (p * 5 > heart.current) {
+        heart.current++;
+        sfx.heart();
+      }
       if (p >= 1) {
         fire();
         return;
@@ -52,18 +66,37 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dots.length, done, mode]);
 
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
   function fire() {
+    locked.current = true;
     const rand = mulberry32(seed + dots.length);
     const indices = dots.map((d) => d.playerIndex);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const later = (ms: number, f: () => void) => timers.current.push(window.setTimeout(f, calm ? 0 : ms));
+
     if (mode === 'one') {
-      const hit = indices[Math.floor(rand() * indices.length)];
-      setPicked(hit);
-      sfx.bust();
+      const at = Math.floor(rand() * indices.length);
+      // 뒤로 갈수록 느려지다가 정해진 사람에서 멈춘다
+      const n = indices.length;
+      const hops = Math.ceil(16 / n) * n + at;
+      for (let k = 0; !calm && k <= hops; k++) {
+        later(HOP_MS * (k / hops) ** 2.3, () => {
+          setLit(indices[k % n]);
+          sfx.ratchet();
+        });
+      }
+      later(HOP_MS + 520, () => {
+        setPicked(indices[at]);
+        sfx.bust();
+      });
     } else {
       const order = shuffle(indices, rand);
       const half = Math.ceil(order.length / 2);
-      setTeams([order.slice(0, half), order.slice(half)]);
+      const split = [order.slice(0, half), order.slice(half)];
+      setTeams(split);
       sfx.reveal();
+      later(1300, () => setSheet(true));
     }
   }
 
@@ -74,7 +107,7 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
   }
 
   const onDown = (e: React.PointerEvent) => {
-    if (done) return;
+    if (done || locked.current) return;
     try {
       // 손가락이 영역 밖으로 나가도 계속 추적한다. 실패해도 게임은 굴러간다.
       areaRef.current?.setPointerCapture(e.pointerId);
@@ -91,20 +124,21 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
   };
 
   const onMove = (e: React.PointerEvent) => {
+    if (locked.current) return;
     setDots((prev) =>
       prev.map((d) => (d.pointerId === e.pointerId ? { ...d, x: e.clientX, y: e.clientY } : d)),
     );
   };
 
   const onUp = (e: React.PointerEvent) => {
-    if (done) return;
+    if (done || locked.current) return;
     setDots((prev) => prev.filter((d) => d.pointerId !== e.pointerId));
   };
 
   // 뽑힌 손가락에서 조각이 터진다
   useEffect(() => {
     if (picked === null) return;
-    burstFrom(document.querySelector('.touch__dot.is-hit'), [players[picked].color, '#ffb020', '#f2efe6'], { count: 90, speed: 700 });
+    burstFrom(document.querySelector('.touch__dot.is-hit'), [players[picked].color, '#ffb020', '#f2efe6'], { count: 110, speed: 820 });
   }, [picked, players]);
 
   return (
@@ -112,7 +146,7 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
       <div className="stage__head">
         <GameLabel id="touch-roulette">손가락 룰렛</GameLabel>
         <span className="topbar__spacer" />
-        {!done && (
+        {!done && progress < 1 && (
           <div className="seg">
             <button className={mode === 'one' ? 'is-on' : ''} onClick={() => setMode('one')}>
               당첨 1명
@@ -140,7 +174,7 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
                 <span
                   key={p.id}
                   className="touch__ghost"
-                  style={{ borderColor: p.color, left: `${50 + Math.sin(a) * 33}%`, top: `${50 - Math.cos(a) * 33}%`, animationDelay: `${i * 0.18}s` }}
+                  style={{ borderColor: p.color, left: `${50 + Math.sin(a) * 34}%`, top: `${50 - Math.cos(a) * 37}%`, animationDelay: `${i * 0.18}s` }}
                 >
                   {p.emoji}
                 </span>
@@ -153,27 +187,35 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
           </div>
         )}
 
+        {teams && !sheet && (
+          <svg className="touch__links" aria-hidden="true">
+            {teams.map((team, i) => (
+              <polygon key={i} className={i === 0 ? 'is-a' : 'is-b'} points={team.map((idx) => dots.find((d) => d.playerIndex === idx)!).map((d) => `${d.x},${d.y}`).join(' ')} />
+            ))}
+          </svg>
+        )}
         {dots.map((d) => {
           const p = players[d.playerIndex];
           const isHit = picked === d.playerIndex;
+          const team = teams ? (teams[0].includes(d.playerIndex) ? 'is-a' : 'is-b') : '';
           return (
             <div
               key={d.pointerId}
-              className={`touch__dot ${isHit ? 'is-hit' : ''} ${picked !== null && !isHit ? 'is-dim' : ''}`}
-              style={{
-                left: d.x,
-                top: d.y,
-                borderColor: p.color,
-                transform: `translate(-50%,-50%) scale(${1 + progress * 0.18})`,
-              }}
+              className={`touch__dot ${team} ${lit === d.playerIndex && picked === null ? 'is-lit' : ''} ${isHit ? 'is-hit' : ''} ${picked !== null && !isHit ? 'is-dim' : ''}`}
+              style={{ left: d.x, top: d.y, '--c': p.color } as CSSProperties}
             >
+              {isHit && <i className="touch__wave" />}
+              <svg className="touch__ring" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="46" />
+                <circle className="is-fill" cx="50" cy="50" r="46" pathLength="1" strokeDasharray="1 1" strokeDashoffset={1 - progress} />
+              </svg>
               <span className="touch__dot-emoji">{p.emoji}</span>
               <span className="touch__dot-name">{p.name}</span>
             </div>
           );
         })}
 
-        {teams && (
+        {teams && sheet && (
           <div className="touch__teams">
             {teams.map((team, i) => (
               <div className="touch__team" key={i}>
@@ -188,28 +230,26 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
           </div>
         )}
 
-        {!done && dots.length >= 2 && (
-          <div className="touch__gauge">
-            <div className="touch__gauge-fill" style={{ width: `${progress * 100}%` }} />
-          </div>
+        {!done && dots.length > 0 && (
+          <div className="touch__say display">{progress >= 1 ? '누구냐…' : dots.length < 2 ? '한 명 더!' : '떼지 마세요'}</div>
         )}
       </div>
 
-      <div className="stage__foot stack">
+      <div className="stage__foot stack touch__foot">
         {picked !== null && (
           <button
-            className="btn btn--primary btn--lg"
+            className="btn btn--danger btn--lg"
             onClick={() => onFinish([players[picked].id])}
           >
             {players[picked].name} 당첨, 벌칙 뽑기
           </button>
         )}
-        {teams && (
+        {teams && sheet && (
           <button className="btn btn--ghost btn--lg" onClick={() => onFinish([])}>
             팀 확인 완료
           </button>
         )}
-        {!done && (
+        {!done && progress < 1 && (
           <button className="btn btn--quiet" onClick={() => setDots([])}>
             손가락 초기화
           </button>

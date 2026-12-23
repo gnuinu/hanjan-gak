@@ -24,7 +24,7 @@
 }
 .nc-brief__keys {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 180px));
+  grid-template-columns: repeat(auto-fit, minmax(136px, 180px));
   justify-content: center;
   gap: 8px;
   width: 100%;
@@ -83,32 +83,40 @@
   padding: 0 16px;
 }
 .nc-next__label {
-  font-size: 14px;
+  font-size: 16px;
+  color: var(--muted);
+}
+.nc-dial {
+  position: relative;
+  height: min(100%, 38vh, 300px);
+  aspect-ratio: 1;
+  flex: 0 1 auto;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.nc-dial svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.nc-dial path {
+  transition: stroke 0.2s;
 }
 .nc-next {
-  font-size: clamp(96px, 26vh, 200px);
+  font-size: clamp(64px, 17vh, 150px);
   line-height: 1;
   color: var(--amber);
-  text-shadow: 0 0 60px rgba(255, 176, 32, 0.25);
-  animation: nc-pop 0.24s ease-out;
+  text-shadow: 0 0 60px rgba(255, 176, 32, 0.35);
+  animation: nc-pop 0.36s cubic-bezier(0.3, 1.7, 0.5, 1);
 }
 @keyframes nc-pop {
   from {
-    transform: scale(0.72);
-    opacity: 0.2;
+    transform: scale(1.9);
+    opacity: 0;
   }
 }
 
-.nc-tape {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 12px;
-  max-width: 720px;
-  font-size: 14px;
-  font-family: var(--font-mono);
-  opacity: 0.8;
-}
 
 .nc-verdict {
   text-align: center;
@@ -120,6 +128,7 @@
   font-size: 20px;
   color: var(--alert);
   letter-spacing: 0.06em;
+  animation: nc-pop 0.3s cubic-bezier(0.3, 1.7, 0.5, 1);
 }
 .nc-verdict__who {
   font-size: clamp(38px, 9vw, 68px);
@@ -150,6 +159,7 @@
 
 .nc-seat {
   --seat: var(--muted);
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -201,7 +211,80 @@
 .nc-seat.is-called .nc-seat__state {
   color: var(--seat);
 }
+/* 눈치 볼 때는 저마다 다른 박자로 힐끔거리고, 외치면 벌떡 일어난다 */
+.nc-seat__face,
+.nc-seat__mini {
+  display: inline-block;
+  font-style: normal;
+  animation: nc-peek var(--t) var(--d) ease-in-out infinite;
+}
+@keyframes nc-peek {
+  0%,
+  22%,
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+  32%,
+  48% {
+    transform: translateX(-16%) rotate(-9deg);
+  }
+  60%,
+  84% {
+    transform: translateX(17%) rotate(9deg);
+  }
+}
+.is-called .nc-seat__face,
+.is-called .nc-seat__mini {
+  animation: nc-jump 0.5s cubic-bezier(0.3, 0.6, 0.4, 1);
+}
+@keyframes nc-jump {
+  0% {
+    transform: scale(1.2, 0.7);
+  }
+  35% {
+    transform: translateY(-46%) scale(0.92, 1.18);
+  }
+  70% {
+    transform: scale(1.1, 0.88);
+  }
+}
+.nc-seat__shout {
+  position: absolute;
+  z-index: 1;
+  top: -12px;
+  right: -4px;
+  padding: 4px 11px 5px;
+  border-radius: 14px 14px 14px 3px;
+  background: var(--seat);
+  color: #10131f;
+  font-size: 22px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+  animation: nc-shout 0.32s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+@keyframes nc-shout {
+  from {
+    transform: scale(0) rotate(-30deg);
+  }
+}
+.nc-seat.is-safe {
+  opacity: 0.4;
+}
+.nc-seat.is-loser .nc-seat__face,
+.nc-seat.is-loser .nc-seat__mini {
+  animation: nc-dizzy 0.7s linear infinite;
+}
+@keyframes nc-dizzy {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
 .nc-seat.is-loser {
+  z-index: 1;
+  box-shadow: 0 0 44px color-mix(in srgb, var(--alert) 60%, transparent);
   border-color: var(--alert);
   background: color-mix(in srgb, var(--alert) 22%, var(--board));
   animation: nc-shake 0.4s ease;
@@ -255,9 +338,6 @@
 .nunchi.is-touch .nc-board {
   flex: 0 1 34%;
 }
-.nunchi.is-touch .nc-next {
-  font-size: clamp(72px, 17vh, 150px);
-}
 .nunchi.is-touch .nc-seats {
   flex: 1;
   grid-template-columns: repeat(2, 1fr);
@@ -266,6 +346,9 @@
 }
 .nunchi.is-touch .nc-seats.n3 {
   grid-template-columns: 1fr;
+}
+.nunchi.is-touch .nc-seats:not(.n3) .nc-seat:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .nunchi.is-touch .nc-seat {
   justify-content: center;
@@ -295,4 +378,45 @@
   border-bottom-width: 2px;
   border-radius: 50%;
   font-size: 19px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nc-seat *,
+  .nc-seat.is-loser,
+  .nc-next,
+  .nc-verdict__label {
+    animation: none !important;
+  }
+}
+@media (max-height: 480px) {
+  .nc-verdict .hint {
+    display: none;
+  }
+  .nc-verdict__who {
+    font-size: 34px;
+  }
+}
+/* 여덟 명도 한 줄에. 한 칸만 아랫줄로 떨어지지 않게 한다 */
+@media (min-width: 900px) {
+  .nunchi:not(.is-touch) .nc-seats.n8 {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+/* 작은 폰에 사람이 많으면 칸을 낮추고 숫자판 자리를 지킨다 */
+@media (max-height: 700px) and (orientation: portrait) {
+  .nunchi.is-touch .nc-seats.n5 .nc-seat,
+  .nunchi.is-touch .nc-seats.n6 .nc-seat,
+  .nunchi.is-touch .nc-seats.n7 .nc-seat,
+  .nunchi.is-touch .nc-seats.n8 .nc-seat {
+    min-height: 0;
+    padding-block: 4px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: center;
+    column-gap: 6px;
+  }
+  .nunchi.is-touch .nc-seats:is(.n5, .n6, .n7, .n8) .nc-seat > :last-child {
+    flex-basis: 100%;
+    text-align: center;
+  }
 }

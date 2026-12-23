@@ -138,13 +138,13 @@ input {
   line-height: 1.45;
 }
 
-/* 게임 화면은 셸 여백 없이 꽉 차게 */
+/* 게임 화면은 셸 여백 없이 꽉 차게. 탁자 위에 갓등 하나가 켜져 있다 */
 .stage {
   position: fixed;
   inset: 0;
   display: flex;
   flex-direction: column;
-  background: var(--ink);
+  background: radial-gradient(ellipse 95% 62% at 50% 38%, #2b2136, #171527 52%, var(--ink) 100%);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;

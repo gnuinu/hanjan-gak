@@ -125,6 +125,15 @@ export const sfx = {
   whoosh() {
     thump(0.16, 1600, 420, 0.22);
   },
+  /** 숫자를 외친다. 뒤로 갈수록 높아진다 */
+  call(n: number) {
+    const f = 392 * 2 ** (Math.min(n, 12) / 12);
+    play([
+      { freq: f, dur: 0.09, type: 'triangle', gain: 0.2 },
+      { freq: f * 1.5, dur: 0.14, delay: 0.06, type: 'triangle', gain: 0.13 },
+    ]);
+    buzz(18);
+  },
   /** 심장 소리 한 번 */
   heart() {
     play([

@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameProps } from '../../domain/game';
+import { GameLabel } from '../../ui/GameIcon';
+import { burstFrom } from '../../ui/burst';
 import { sfx } from '../../ui/feedback';
+import { RankList } from '../../ui/RankList';
+import { Dial } from './Dial';
 import {
   REVEAL_MS,
   TARGET_MS,
   TIMEOUT_MS,
+  errorOf,
   formatGap,
   formatSec,
   isTimeout,
@@ -12,13 +17,15 @@ import {
   ranking,
   verdictOf,
 } from './judge';
-import '../telepathy/telepathy.css'; // 얼굴 동그라미를 같이 쓴다
 import './stop.css';
 
 /** 시작 탭이 튀어서 곧바로 멈춰 버리는 걸 막는다 */
 const GUARD_MS = 300;
 
 type Phase = 'brief' | 'run' | 'judged' | 'done';
+
+/** 덮개가 열리고 바늘이 제자리로 가는 시간 */
+const REVEAL_ANIM = 1100;
 
 /**
  * 5초 정지. 운이 아니라 몸속 시계로 겨루는 판이라 한 명씩 돌아가며 한다.
@@ -29,10 +36,14 @@ export function StopFive({ players, onFinish }: GameProps) {
   const [phase, setPhase] = useState<Phase>('brief');
   const [stops, setStops] = useState<number[]>([]);
   const [shown, setShown] = useState(0); // 공개 구간 동안만 흐르는 숫자
+  const [swept, setSwept] = useState(0); // 결과를 보여 줄 때 바늘이 가리키는 시각
   const startedAt = useRef(0);
+  const dialBox = useRef<HTMLDivElement>(null);
+  const calm = useRef(matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   const record = useCallback((ms: number) => {
     setStops((prev) => [...prev, ms]);
+    setSwept(Math.min(REVEAL_MS, ms));
     setPhase('judged');
     sfx.tap();
   }, []);
@@ -75,6 +86,37 @@ export function StopFive({ players, onFinish }: GameProps) {
     }
   }
 
+  // 멈춘 뒤에야 덮개가 열리고, 바늘이 멈춘 자리까지 달려간다
+  const last = stops[stops.length - 1];
+  useEffect(() => {
+    if (phase !== 'judged') return;
+    const from = Math.min(REVEAL_MS, last);
+    const wait = 260;
+    const t0 = performance.now();
+    let raf = 0;
+    let sec = Math.floor(from / 500);
+    const step = (now: number) => {
+      const t = calm.current ? 1 : Math.min(1, Math.max(0, (now - t0 - wait) / (REVEAL_ANIM - wait)));
+      const ms = from + (last - from) * (1 - (1 - t) ** 3);
+      setSwept(ms);
+      if (Math.floor(ms / 500) !== sec) {
+        sec = Math.floor(ms / 500);
+        sfx.ratchet();
+      }
+      if (t < 1) {
+        raf = requestAnimationFrame(step);
+        return;
+      }
+      if (errorOf(last) <= 50) {
+        sfx.reveal();
+        burstFrom(dialBox.current, ['#ffb020', '#2e9e6b', '#f2efe6'], { count: 80 });
+      } else if (errorOf(last) > 1200) sfx.bust();
+      else sfx.safe();
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [phase, last]);
+
   // 최신 press 를 리스너에 물려둔다 (리스너를 매번 다시 붙이지 않으려고)
   const pressRef = useRef(press);
   useEffect(() => {
@@ -98,7 +140,7 @@ export function StopFive({ players, onFinish }: GameProps) {
   function next() {
     if (turn + 1 >= players.length) {
       setPhase('done');
-      sfx.reveal();
+      window.setTimeout(sfx.bust, calm.current ? 0 : players.length * 130 + 250);
       return;
     }
     setTurn((t) => t + 1);
@@ -107,110 +149,112 @@ export function StopFive({ players, onFinish }: GameProps) {
 
   if (phase === 'done') {
     const order = ranking(stops);
-    const loserIds = losers(stops).map((i) => players[i].id);
-    const loserNames = losers(stops).map((i) => players[i].name);
+    const lost = losers(stops);
+    // 막대는 가장 많이 빗나간 사람이 끝까지 가도록 잡는다
+    const span = Math.max(300, ...stops.map(errorOf));
     return (
       <div className="stage stop stop--done">
         <div className="stage__head">
-          <span className="muted">5초에 가장 가까운 순서</span>
+          <GameLabel id="stop-five">5초에 가까운 순서</GameLabel>
         </div>
-        <div className="stop__list">
-          {order.map((idx, rank) => {
-            const ms = stops[idx];
-            const lost = loserIds.includes(players[idx].id);
-            return (
-              <div key={players[idx].id} className={`stop__row ${lost ? 'is-loser' : ''}`}>
-                <span className="stop__rank mono">{rank + 1}</span>
-                <span className="stop__who">
-                  {players[idx].emoji} {players[idx].name}
-                </span>
-                <span className="stop__time mono">
-                  {isTimeout(ms) ? '시간 초과' : `${formatSec(ms)}초`}
-                </span>
-                <span className="stop__gap mono">{isTimeout(ms) ? '' : formatGap(ms)}</span>
-              </div>
-            );
+        <RankList
+          middle
+          head={
+            <div className="stop__axis" aria-hidden="true">
+              <span>빨랐다</span>
+              <b>5초</b>
+              <span>늦었다</span>
+            </div>
+          }
+          rows={order.map((i) => {
+            const ms = stops[i];
+            const gap = (ms - TARGET_MS) / span;
+            return {
+              player: players[i],
+              value: isTimeout(ms) ? '시간 초과' : `${formatSec(ms)}초`,
+              sub: isTimeout(ms) ? '' : formatGap(ms),
+              lost: lost.includes(i),
+              from: 50 + Math.min(0, gap) * 50,
+              width: Math.max(0.6, Math.abs(gap) * 50),
+              toLeft: gap < 0,
+            };
           })}
-        </div>
+        />
         <div className="stage__foot">
-          <button className="btn btn--danger btn--lg" onClick={() => onFinish(loserIds)}>
-            {loserNames.join(', ')} 벌칙 뽑기
+          <button className="btn btn--danger btn--lg" onClick={() => onFinish(lost.map((i) => players[i].id))}>
+            {lost.map((i) => players[i].name).join(', ')} 벌칙 뽑기
           </button>
         </div>
       </div>
     );
   }
 
-  if (phase === 'judged') {
-    const ms = stops[stops.length - 1];
-    const last = turn + 1 >= players.length;
-    return (
-      <div className="stage stop stop--judged">
-        <div className="stop__center">
-          <div className="stop__who">
-            {players[turn].emoji} {players[turn].name}
-          </div>
-          <div className="stop__result display mono">
-            {isTimeout(ms) ? '시간 초과' : `${formatSec(ms)}초`}
-          </div>
-          <div className="stop__verdict">
-            {!isTimeout(ms) && <span className="stop__gap mono">{formatGap(ms)}</span>}
-            <span>{verdictOf(ms)}</span>
-          </div>
-        </div>
-        <div className="stage__foot">
-          <button className="btn btn--primary btn--lg" onClick={next}>
-            {last ? '결과 보기' : `다음은 ${players[turn + 1].name}`}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
+  const player = players[turn];
+  const judged = phase === 'judged';
+  const settled = judged && swept === last;
   const blind = phase === 'run' && shown >= REVEAL_MS;
-  return (
-    <button
-      className={`stage stop stop--play ${phase === 'run' ? 'is-running' : ''} ${
-        blind ? 'is-blind' : ''
-      }`}
-      onPointerDown={press}
-      aria-label={phase === 'brief' ? '탭해서 시작' : '탭해서 정지'}
-    >
-      <div className="stop__turn muted mono">
-        {turn + 1} / {players.length}
+  const marks = stops.slice(0, turn).map((ms, i) => ({ ms: Math.min(ms, 9800), color: players[i].color }));
+  const body = (
+    <>
+      <div className="stage__head stop__head">
+        <GameLabel id="stop-five">5초 정지</GameLabel>
+        <span className="topbar__spacer" />
+        <span className="muted">
+          {turn + 1}/{players.length}번째
+        </span>
       </div>
 
       <div className="stop__center">
-        <div className="tp__face" style={{ borderColor: players[turn].color }}>{players[turn].emoji}</div>
-        <div className="stop__who" style={{ color: players[turn].color }}>
-          {players[turn].name}
+        <div className="stop__who" key={turn}>
+          <span className="stop__face" style={{ borderColor: player.color }}>{player.emoji}</span>
+          <b style={{ color: player.color }}>{player.name}</b>
         </div>
-
-        {phase === 'brief' ? (
-          <>
-            <div className="stop__cue display">탭하면 시작</div>
-            <div className="stop__target">{formatSec(TARGET_MS)}초에 다시 탭</div>
-          </>
-        ) : blind ? (
-          <>
-            {/* 가린 뒤에는 화면에 아무 박자도 두지 않는다. 깜빡이는 게 하나라도
-                있으면 그걸 세면서 맞추게 돼서 게임이 아니게 된다. */}
-            <div className="stop__mask display">?</div>
-            <div className="stop__target">감으로 {formatSec(TARGET_MS)}초</div>
-          </>
-        ) : (
-          <>
-            <div className="stop__clock display mono">{formatSec(shown)}</div>
-            <div className="stop__target">{formatSec(REVEAL_MS)}초까지만 보인다</div>
-          </>
-        )}
+        <div className="stop__dial" ref={dialBox}>
+          <Dial ms={judged ? Math.min(swept, 9800) : phase === 'run' ? shown : 0} shut={blind} marks={marks} color={player.color} judged={settled} />
+        </div>
+        <div className="stop__say">
+          {phase === 'brief' ? (
+            <>
+              <div className="stop__cue display">탭하면 시작</div>
+              <div className="stop__target">{formatSec(TARGET_MS)}초에 다시 탭</div>
+            </>
+          ) : phase === 'run' ? (
+            <>
+              {/* 가린 뒤에는 화면에 아무 박자도 두지 않는다. 깜빡이는 게 하나라도
+                  있으면 그걸 세면서 맞추게 돼서 게임이 아니게 된다. */}
+              <div className="stop__cue display mono">{blind ? '??' : formatSec(shown)}</div>
+              <div className="stop__target">{blind ? `감으로 ${formatSec(TARGET_MS)}초에 탭` : '2초까지만 보인다'}</div>
+            </>
+          ) : (
+            <>
+              <div className="stop__cue display mono is-result">{isTimeout(last) && settled ? '시간 초과' : `${formatSec(swept)}초`}</div>
+              <div className={`stop__verdict ${settled ? 'is-in' : ''}`}>
+                {!isTimeout(last) && <span className="mono">{formatGap(last)}</span>}
+                <b>{verdictOf(last)}</b>
+              </div>
+            </>
+          )}
+        </div>
       </div>
+    </>
+  );
 
-      <div className="stop__hint hint">
-        {phase === 'brief'
-          ? '처음 2초만 보여 주고 나머지는 가린다'
-          : '5초라고 생각되면 화면을 누른다'}
+  if (judged) {
+    return (
+      <div className="stage stop">
+        {body}
+        <div className="stage__foot stop__foot">
+          <button className="btn btn--primary btn--lg" onClick={next} disabled={!settled}>
+            {turn + 1 >= players.length ? '결과 보기' : `다음은 ${players[turn + 1].name}`}
+          </button>
+        </div>
       </div>
+    );
+  }
+  return (
+    <button className="stage stop stop--play" onPointerDown={press} aria-label={phase === 'brief' ? '탭해서 시작' : '탭해서 정지'}>
+      {body}
+      <div className="stop__foot" />
     </button>
   );
 }

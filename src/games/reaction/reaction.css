@@ -20,33 +20,63 @@
 
 .rx-zone {
   /* 기다리는 동안에도 누구 자리인지 색으로 보인다 */
+  position: relative;
   background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--c) 26%, var(--board)), color-mix(in srgb, var(--c) 7%, var(--board)) 70%);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: background 0.05s linear;
+  overflow: hidden;
   color: var(--paper);
 }
 .rx-zone.is-flipped {
   /* 마주 보고 앉은 사람 쪽은 뒤집어 준다 */
   transform: rotate(180deg);
 }
-/* 불이 켜지면 */
-.reaction--split.is-go .rx-zone {
+/* 불이 켜지면. 색은 곧바로 바뀌고, 그 위로 빛이 한 번 퍼진다 */
+.reaction--split.is-go .rx-zone:not(.is-tapped) {
   background: var(--c);
-}
-.rx-zone__face {
-  font-size: 46px;
-  line-height: 1.15;
-}
-/* 불이 켜지면 배경이 밝아지므로 글자를 어둡게 */
-.reaction--split.is-go .rx-zone {
   color: #10131f;
 }
-.reaction--split.is-go .rx-zone__name {
-  opacity: 0.65;
+.reaction--split.is-go .rx-zone:not(.is-tapped)::before,
+.reaction--solo.is-go::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 38%, #fff, transparent 62%);
+  animation: rx-flash 0.45s ease-out both;
+  pointer-events: none;
+}
+@keyframes rx-flash {
+  from {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+.rx-lamp {
+  width: clamp(44px, 9vh, 84px);
+  height: auto;
+  flex-shrink: 0;
+}
+.rx-lamp__glass {
+  fill: color-mix(in srgb, var(--c) 24%, #0a0d1a);
+}
+.rx-lamp.is-on {
+  filter: drop-shadow(0 0 18px #fff);
+}
+.rx-lamp.is-on .rx-lamp__glass {
+  fill: #fffbe6;
+}
+.rx-zone > *:not(.rx-zone__key) {
+  position: relative;
+}
+.rx-zone__face {
+  font-size: clamp(34px, 6vh, 46px);
+  line-height: 1.15;
 }
 .rx-zone__name {
   font-size: 18px;
@@ -56,8 +86,12 @@
   font-size: 20px;
   font-weight: 700;
 }
-.reaction--split.is-go .rx-zone__state {
+.reaction--split.is-go .rx-zone:not(.is-tapped) .rx-zone__state {
   font-size: 30px;
+}
+.rx-zone__ms {
+  font-size: 17px;
+  opacity: 0.85;
 }
 
 /* 키캡은 키보드가 있을 법한 화면에서만. 폰에서는 그냥 화면을 누르면 된다 */
@@ -78,13 +112,52 @@
     opacity: 0.55;
   }
 }
+/* 누른 사람은 등수가 도장처럼 찍힌다 */
 .rx-zone.is-tapped {
-  filter: brightness(0.45);
+  background: color-mix(in srgb, var(--c) 34%, #0a0d1a);
+}
+.rx-zone.is-tapped .rx-zone__state {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 34px;
+  color: var(--c);
+  animation: rx-stamp 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.rx-zone.is-tapped .rx-lamp {
+  display: none;
+}
+@keyframes rx-stamp {
+  from {
+    transform: scale(2.4) rotate(-12deg);
+    opacity: 0;
+  }
+}
+.reaction--split.is-over .rx-zone:not(.is-loser) {
+  opacity: 0.75;
 }
 .rx-zone.is-loser {
-  background: var(--alert) !important;
-  filter: none;
-  animation: shake 0.4s ease-out;
+  background: radial-gradient(circle at 50% 42%, #f2604f, #b52a20) !important;
+  animation: rx-shake 0.4s ease-out;
+}
+.rx-zone.is-loser .rx-zone__state {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 36px;
+  color: #fff;
+}
+.rx-zone.is-flipped.is-loser {
+  animation: none;
+}
+@keyframes rx-shake {
+  20% {
+    transform: translate(-10px, 3px);
+  }
+  45% {
+    transform: translate(8px, -4px);
+  }
+  70% {
+    transform: translate(-5px, 2px);
+  }
 }
 
 .rx-result {
@@ -94,48 +167,112 @@
   bottom: calc(var(--safe-b) + 20px);
   max-width: 520px;
   margin: 0 auto;
+  animation: rx-up 0.35s 0.35s cubic-bezier(0.2, 1, 0.3, 1) both;
+}
+@keyframes rx-up {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
 }
 
 .reaction--solo {
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
-  padding: 24px;
+  padding: 0;
   color: var(--paper);
+  overflow: hidden;
 }
-.rx-solo__who {
-  font-size: 17px;
-  font-weight: 700;
-}
-.rx-solo__msg {
-  font-size: 40px;
-}
-.reaction--solo.is-go .rx-solo__msg,
-.reaction--solo.is-go .rx-solo__who {
+.reaction--solo.is-go {
+  background: var(--c);
   color: #10131f;
 }
-
-.rx-solo__list {
+.reaction--solo.is-go .gamelabel {
+  color: inherit;
+}
+.rx-solo__head {
+  width: 100%;
+  position: relative;
+}
+.rx-solo__center {
+  position: relative;
   flex: 1;
+  min-height: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 8px;
-  width: 100%;
-  max-width: 420px;
-  padding: 20px;
+  gap: 14px;
+  padding: 0 20px 6vh;
 }
-.rx-solo__row {
+.reaction--solo .rx-lamp {
+  width: min(52vw, 30vh, 260px);
+  margin: 10px 0;
+}
+.rx-solo__who {
   display: flex;
-  justify-content: space-between;
-  padding: 12px 14px;
-  border-radius: var(--r-sm);
-  background: var(--board);
-  border: 1px solid var(--line);
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  animation: rx-in 0.34s cubic-bezier(0.2, 1.3, 0.4, 1);
 }
-.rx-solo__row.is-loser {
-  border-color: var(--alert);
-  color: var(--alert);
+@keyframes rx-in {
+  from {
+    opacity: 0;
+    transform: translateX(46px);
+  }
+}
+.rx-solo__face {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3px solid var(--c);
+  background: var(--board);
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  line-height: 1;
+}
+.rx-solo__msg {
+  font-size: 44px;
+}
+.rx-solo__msg .mono {
+  font-family: var(--font-mono);
   font-weight: 700;
+  color: var(--amber);
+}
+.rx-solo__sub {
+  font-size: 17px;
+  color: var(--muted);
+}
+.rx-foot {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+@media (max-height: 480px) {
+  .rx-solo__center {
+    gap: 4px;
+    padding-bottom: 2vh;
+  }
+  .rx-solo__msg {
+    font-size: 32px;
+  }
+  .reaction--split .rx-lamp {
+    display: none;
+  }
+  .rx-zone {
+    gap: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reaction *,
+  .reaction *::before,
+  .reaction::before {
+    animation: none !important;
+  }
+  .reaction--split.is-go .rx-zone::before,
+  .reaction--solo.is-go::before {
+    display: none;
+  }
 }
