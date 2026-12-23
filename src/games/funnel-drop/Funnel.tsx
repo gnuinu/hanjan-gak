@@ -1,300 +1,217 @@
-import type { CourseSlice } from './course';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useReducedMotion } from 'framer-motion';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameProps } from '../../domain/game';
-import {
-  BALL_R,
-  FIELD_H,
-  pegScaleAt,
-  pegXAt,
-  simulateFunnel,
-} from './simulate';
-import { closeFinish, playbackFrame } from './finish';
+import { toLight } from '../../gl/math';
 import { Countdown } from '../../ui/Countdown';
-import { GameLabel } from '../../ui/GameIcon';
 import { sfx } from '../../ui/feedback';
+import { GameLabel } from '../../ui/GameIcon';
+import { planDrop } from './drop';
+import { closeFinish, playbackFrame } from './finish';
+import { FunnelFlat } from './FunnelFlat';
+import { createScene, type Scene } from './scene';
+import { simulateFunnel } from './simulate';
 import './funnel.css';
 
-const S = 100;
-const VIEW_H = FIELD_H * S;
-const PAD_BOT = 8;
-const WIDE = '(min-aspect-ratio: 6/5)';
+/** 잔에 빠진 뒤 결과를 띄우기까지의 틱 */
+const AFTER = 62;
 
-function trackPaths(course: CourseSlice[]) {
-  const points = (side: number) =>
-    course.map(
-      ({ center, halfWidth }, i) =>
-        `${(center + side * halfWidth) * S},${(i / (course.length - 1)) * VIEW_H}`,
-    );
-  const left = points(-1);
-  const right = points(1);
-  return {
-    left: left.join(' '),
-    right: right.join(' '),
-    centerLine: points(0).join(' '),
-    surface: [...left, ...right.reverse()].join(' '),
-  };
-}
+type Phase = 'ready' | 'running' | 'done';
 
 export function FunnelDrop({ players, seed, onFinish }: GameProps) {
-  const sim = useMemo(
-    () => simulateFunnel(players.length, seed),
-    [players.length, seed],
-  );
-  const { left, right, centerLine, surface } = useMemo(
-    () => trackPaths(sim.course),
-    [sim.course],
-  );
-  const exit = sim.course[sim.course.length - 1];
-  const reducedMotion = useReducedMotion();
-  const finish = useMemo(
-    () => (reducedMotion ? null : closeFinish(sim)),
-    [sim, reducedMotion],
-  );
-  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
-  const [phase, setPhase] = useState<'ready' | 'running' | 'done'>('ready');
-  const [position, setPosition] = useState(0);
-  const lastHitFrame = useRef(-1);
+  const sim = useMemo(() => simulateFunnel(players.length, seed), [players.length, seed]);
+  const plan = useMemo(() => planDrop(sim), [sim]);
+  const [calm] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const finish = useMemo(() => (calm ? null : closeFinish(sim)), [sim, calm]);
+  const loser = plan.loser;
 
-  useEffect(() => {
-    const query = window.matchMedia(WIDE);
-    const update = () => setWide(query.matches);
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
+  const [phase, setPhase] = useState<Phase>('ready');
+  const [flat, setFlat] = useState(false);
+  const [position, setPosition] = useState(0); // 평면 그림일 때만 쓴다
+  const [hud, setHud] = useState({ out: 0, pair: [] as number[], duel: false, fell: false });
+
+  const host = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
+  const tags = useRef<(HTMLSpanElement | null)[]>([]);
+  const phaseRef = useRef<Phase>('ready');
+  const go = useCallback((p: Phase) => {
+    phaseRef.current = p;
+    setPhase(p);
   }, []);
 
   useEffect(() => {
-    if (phase !== 'running') return;
-    const startedAt = performance.now();
-    let raf: number;
-    const step = (now: number) => {
-      const next = playbackFrame((now - startedAt) * 0.06, finish);
-      const last = sim.frames.length - 1;
-      if (next >= last) {
-        setPosition(last);
-        setPhase('done');
-        sfx.reveal();
-        return;
-      }
-      setPosition(next);
-      raf = requestAnimationFrame(step);
+    const box = host.current!;
+    let scene: Scene | null = null;
+    let ready = false;
+    let isFlat = false;
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    const drop = () => {
+      scene = null;
+      ready = true;
+      isFlat = true;
+      canvas.remove();
+      setFlat(true);
     };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [phase, sim, finish]);
+    // 카운트다운이 먼저 그려진 다음에 판을 짠다
+    const boot = window.setTimeout(async () => {
+      await document.fonts.load('100px "Black Han Sans"', '한잔각').catch(() => {});
+      if (!box.isConnected) return;
+      canvas.addEventListener('webglcontextlost', drop);
+      box.append(canvas);
+      try {
+        scene = createScene(canvas, sim, plan, players.map((p) => toLight(p.color)), players.map((p) => p.emoji), seed, calm);
+      } catch (e) {
+        console.error(e);
+      }
+      if (!scene) return drop();
+      ready = true;
+    }, 60);
 
-  const frame = Math.floor(position);
-  useEffect(() => {
-    if (phase !== 'running' || !sim.frames[frame].hits.length) return;
-    if (frame - lastHitFrame.current < 8) return;
-    lastHitFrame.current = frame;
-    sfx.tap();
-  }, [frame, phase, sim]);
+    let raf = 0;
+    let last = 0;
+    let time = 0;
+    let ticks = 0;
+    let count = 0;
+    let heard = -1;
+    let lastPin = 0;
+    let shown = '';
+    let plopped = false;
+    const landed = new Set<number>();
+    const end = plan.splash + AFTER;
 
-  if (phase === 'ready') {
-    return (
-      <Countdown
-        icon="funnel-drop"
-        title="깔때기"
-        tagline="마지막으로 빠져나온 사람이 벌칙"
-        onDone={() => setPhase('running')}
-      />
-    );
-  }
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      last = now;
+      time += dt;
+      if (phaseRef.current !== 'ready' && ready) ticks += dt * 60;
+      const frame = playbackFrame(ticks, finish);
+      const f = Math.min(sim.frames.length - 1, Math.floor(frame));
 
-  const current = sim.frames[frame];
-  const next = sim.frames[Math.min(frame + 1, sim.frames.length - 1)];
-  const impactAge = new Map<number, number>();
-  if (!reducedMotion) {
-    for (let f = Math.max(0, frame - 9); f <= frame; f++) {
-      for (const peg of sim.frames[f].hits) impactAge.set(peg, position - f);
-    }
-  }
-  const duel =
-    finish !== null && position >= finish.start && position < finish.end;
-  const loserIndex = sim.ranking[sim.ranking.length - 1];
-  const crossed =
-    sim.exitAt[loserIndex] >= 0 && frame >= sim.exitAt[loserIndex];
-  const remaining = players
-    .map((_, i) => i)
-    .filter((i) => frame < sim.exitAt[i])
-    .sort((a, b) => current.balls[a].y - current.balls[b].y);
-  const pair = remaining.slice(0, 2);
-  const pegScale = pegScaleAt(position);
-  const padTop =
-    Math.ceil((BALL_R - Math.min(...sim.frames[0].balls.map((b) => b.y))) * S) +
-    1;
-  const length = VIEW_H + padTop + PAD_BOT;
+      if (phaseRef.current === 'running') {
+        for (let k = heard + 1; k <= f; k++) {
+          const hits = sim.frames[k].hits;
+          if (!hits.length || now - lastPin < 45) continue;
+          lastPin = now;
+          sfx.pin(hits.some((p) => sim.pegs[p].bumper));
+        }
+        heard = Math.max(heard, f);
+        for (const i of sim.ranking) {
+          if (i === loser || landed.has(i) || frame < plan.from[i] + 9) continue;
+          landed.add(i);
+          sfx.clink();
+        }
+        if (!plopped && frame >= plan.splash) {
+          plopped = true;
+          sfx.plop();
+        }
 
+        const left = sim.ranking.filter((i) => frame < sim.exitAt[i]);
+        const balls = sim.frames[f].balls;
+        const pair = [...left].sort((a, b) => balls[a].y - balls[b].y).slice(0, 2);
+        const next = {
+          out: players.length - left.length,
+          pair,
+          duel: finish !== null && frame >= finish.start && frame < finish.end,
+          fell: frame >= plan.splash,
+        };
+        const key = JSON.stringify(next);
+        if (key !== shown) {
+          shown = key;
+          setHud(next);
+        }
+        if (frame >= end) {
+          sfx.bust();
+          go('done');
+        }
+      }
+
+      if (count++ % 15 === 0) {
+        const h = box.clientHeight || 1;
+        scene?.setInsets((head.current!.offsetHeight + 6) / h, (foot.current!.offsetHeight + 6) / h);
+      }
+      if (isFlat) setPosition(Math.min(frame, sim.frames.length - 1));
+      const at = scene?.render({ frame, time, dt, mode: phaseRef.current }) ?? [];
+      const w = box.clientWidth;
+      const h = box.clientHeight;
+      tags.current.forEach((el, i) => {
+        if (!el) return;
+        const t = at[i];
+        el.style.visibility = t?.shown && phaseRef.current !== 'ready' ? 'visible' : 'hidden';
+        if (t) el.style.transform = `translate(${(t.x * w).toFixed(1)}px, ${(t.y * h).toFixed(1)}px) translate(-50%, -100%)`;
+      });
+    };
+    raf = requestAnimationFrame(loop);
+
+    return () => {
+      window.clearTimeout(boot);
+      cancelAnimationFrame(raf);
+      canvas.removeEventListener('webglcontextlost', drop);
+      scene?.dispose();
+      canvas.remove();
+    };
+  }, [calm, finish, go, loser, plan, players, seed, sim]);
+
+  const n = players.length;
   return (
-    <div className={`stage fn-stage ${duel ? 'is-duel' : ''}`}>
-      <div className="stage__head">
+    <div className={`stage fn-stage is-${phase} ${hud.duel ? 'is-duel' : ''}`}>
+      <div className="fn__view" ref={host} />
+      {flat && (
+        <div className="fn">
+          <FunnelFlat sim={sim} players={players} position={position} duel={hud.duel ? hud.pair : []} />
+        </div>
+      )}
+
+      <div className="fn__tags" aria-hidden="true">
+        {players.map((p, i) => {
+          const star = hud.fell && i === loser;
+          if (!star && !hud.duel && (hud.fell || n > 6)) return null;
+          if (hud.duel && !hud.pair.includes(i)) return null;
+          return (
+            <span
+              key={p.id}
+              ref={(el) => {
+                tags.current[i] = el;
+              }}
+              className={`fn__tag ${star ? 'is-star' : ''}`}
+              style={{ borderColor: p.color, visibility: 'hidden' }}
+            >
+              {p.name}
+            </span>
+          );
+        })}
+      </div>
+
+      <div className="stage__head" ref={head}>
         <GameLabel id="funnel-drop">깔때기</GameLabel>
         <span className="topbar__spacer" />
-        <span className="mono fn__status">
-          {crossed
-            ? `마지막 탈출, ${players[loserIndex].name} 벌칙`
-            : duel
-              ? '출구 접전, 느리게'
-              : `${players.length - remaining.length}/${players.length}명 탈출`}
-        </span>
+        {phase !== 'ready' && <span className="fn__status">{Math.min(hud.out, n - 1)}/{n}명 탈출</span>}
       </div>
 
-      <div className="stage__body fn">
-        <svg
-          className="fn__svg"
-          viewBox={wide ? `0 0 ${length} ${S}` : `0 ${-padTop} ${S} ${length}`}
-        >
-          <defs>
-            <linearGradient id="fn-track" x2="0" y2="1">
-              <stop stopColor="#193340" />
-              <stop offset=".6" stopColor="#112536" />
-              <stop offset="1" stopColor="#313024" />
-            </linearGradient>
-            <pattern
-              id="fn-dots"
-              width="4"
-              height="4"
-              patternUnits="userSpaceOnUse"
-            >
-              <circle cx="2" cy="2" r=".16" fill="#92bcc4" />
-            </pattern>
-          </defs>
-          <g
-            transform={
-              wide ? `translate(${padTop} 100) rotate(-90)` : undefined
-            }
-          >
-            <polygon points={surface} fill="url(#fn-track)" />
-            <polygon points={surface} fill="url(#fn-dots)" />
-            <polyline points={centerLine} className="fn__center" />
-            <polyline className="fn__wall" points={left} />
-            <polyline className="fn__wall" points={right} />
-            <line
-              className="fn__exit"
-              x1={(exit.center - exit.halfWidth) * S}
-              y1={VIEW_H}
-              x2={(exit.center + exit.halfWidth) * S}
-              y2={VIEW_H}
-            />
+      {hud.duel && <div className="fn__call">마지막 한 명은 누구?</div>}
 
-            {sim.pegs.map((peg, i) => {
-              const x = pegXAt(peg, position) * S;
-              const y = peg.y * S;
-              const age = impactAge.get(i);
-              return (
-                <g key={i}>
-                  {age !== undefined && (
-                    <circle
-                      className="fn__impact"
-                      cx={x}
-                      cy={y}
-                      r={peg.r * S + age * 0.32}
-                      opacity={1 - age / 10}
-                    />
-                  )}
-                  {peg.amp > 0 && (
-                    <line
-                      className="fn__rail"
-                      x1={(peg.x - peg.amp) * S}
-                      x2={(peg.x + peg.amp) * S}
-                      y1={y}
-                      y2={y}
-                    />
-                  )}
-                  <circle
-                    className={`fn__peg ${peg.amp ? 'is-moving' : ''} ${peg.bumper ? 'is-bumper' : ''} ${current.hits.includes(i) ? 'is-hit' : ''}`}
-                    cx={x}
-                    cy={y}
-                    r={peg.r * S * pegScale}
-                  />
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={peg.r * S * 0.33 * pegScale}
-                    fill={peg.amp ? '#8ee6d0' : '#b2c5d0'}
-                  />
-                </g>
-              );
-            })}
-
-            {players.map((p, i) => {
-              const b = current.balls[i];
-              const t = position - frame;
-              const x = (b.x + t * (next.balls[i].x - b.x)) * S;
-              const y = (b.y + t * (next.balls[i].y - b.y)) * S;
-              const out = sim.exitAt[i] >= 0 && frame >= sim.exitAt[i];
-              const isLoser = crossed && i === loserIndex;
-              if (out && !isLoser) return null;
-              const trail =
-                reducedMotion || out
-                  ? []
-                  : [12, 9, 6, 3].map((offset) => {
-                      const point =
-                        sim.frames[Math.max(0, frame - offset)].balls[i];
-                      return `${point.x * S},${point.y * S}`;
-                    });
-              return (
-                <g
-                  key={p.id}
-                  className={`fn__ball ${isLoser ? 'is-loser' : ''}`}
-                >
-                  {trail.length > 0 && (
-                    <polyline
-                      className="fn__trail"
-                      points={trail.concat(`${x},${y}`).join(' ')}
-                      stroke={p.color}
-                    />
-                  )}
-                  {duel && pair.includes(i) && (
-                    <circle
-                      className="fn__halo"
-                      cx={x}
-                      cy={y}
-                      r={BALL_R * S + 1}
-                    />
-                  )}
-                  <circle
-                    className="fn__marble"
-                    cx={x}
-                    cy={y}
-                    r={BALL_R * S}
-                    fill={p.color}
-                  />
-                  <text
-                    x={x}
-                    y={y}
-                    transform={wide ? `rotate(90 ${x} ${y})` : undefined}
-                    className="fn__ball-emoji"
-                  >
-                    {p.emoji}
-                  </text>
-                </g>
-              );
-            })}
-          </g>
-        </svg>
-      </div>
-      <div className="stage__foot fn__foot">
-        {phase !== 'done' && (
-          <div className="fn__leaders" aria-label="현재 하위 순위">
-            {pair.map((i, rank) => (
-              <span key={rank}>
-                <b>{players.length - rank}위</b> {players[i].emoji}{' '}
-                {players[i].name}
-              </span>
-            ))}
+      <div className="fn__foot" ref={foot}>
+        {phase === 'done' ? (
+          <button className="btn btn--danger btn--lg fn__result" onClick={() => onFinish([players[loser].id])}>
+            {players[loser].name} 퐁당, 벌칙 뽑기
+          </button>
+        ) : (
+          <div className="fn__leaders" aria-label="뒤처진 두 명">
+            {phase === 'running' &&
+              hud.pair.map((i, k) => (
+                <span key={i} style={{ borderColor: players[i].color }}>
+                  <b>{n - k}등</b> {players[i].emoji} {players[i].name}
+                </span>
+              ))}
           </div>
         )}
-        <button
-          className="btn btn--danger btn--lg fn__result"
-          aria-hidden={phase !== 'done'}
-          disabled={phase !== 'done'}
-          onClick={() => onFinish([players[loserIndex].id])}
-        >
-          {phase === 'done' && `${players[loserIndex].name} `}벌칙 뽑기
-        </button>
       </div>
+
+      {phase === 'ready' && (
+        <div className="fn__count">
+          <Countdown icon="funnel-drop" title="깔때기" tagline="꼴찌로 나온 공이 벌칙잔에 빠진다" onDone={() => go('running')} />
+        </div>
+      )}
     </div>
   );
 }

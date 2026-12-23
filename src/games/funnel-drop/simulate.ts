@@ -36,12 +36,14 @@ export interface FunnelResult {
 }
 
 export const BALL_R = 0.03;
-const GRAVITY = 0.000045 * FIELD_H;
-const MAX_VY = 0.016 * FIELD_H;
-const MAX_VX = 0.014;
-const WALL_BOUNCE = 0.45;
-const PEG_BOUNCE = 0.55;
-const STALL_FROM = 420; // 이 틱을 넘기면 서서히 재촉한다
+const GRAVITY = 0.00026;
+const MAX_V = 0.023;
+const WALL_BOUNCE = 0.5;
+const PEG_BOUNCE = 0.52;
+const BUMPER_KICK = 0.0105; // 범퍼는 부딪힌 세기와 상관없이 이만큼은 튕겨낸다
+const HEARD = 0.0012; // 이보다 살살 닿은 건 부딪혔다고 치지 않는다 (굴러가는 중)
+const SUB = 2; // 한 틱을 나눠 계산하는 횟수. 빠른 공이 페그를 뚫고 지나가지 않게
+const STALL_FROM = 450; // 이 틱을 넘기면 서서히 재촉한다
 const TAIL_FRAMES = 14; // 마지막 탈출 후 여운
 
 // 오래 머문 공도 결승선을 통과하도록 후반에는 장애물을 서서히 접는다.
@@ -137,79 +139,83 @@ export function simulateFunnel(playerCount: number, seed: number): FunnelResult 
     // 드물게 공들이 서로 맞물려 안 내려가는 판이 생긴다. 오래 끌수록
     // 중력과 흔들림을 키워서 반드시 흘려보낸다. 판이 20초씩 가면 안 된다.
     const urgency = Math.max(0, tick - STALL_FROM) / 600;
-    const gravity = GRAVITY * (1 + urgency * 5);
-    const capVy = MAX_VY * (1 + urgency * 1.5);
+    const gravity = GRAVITY * (1 + urgency * 2);
+    const cap = MAX_V * (1 + urgency);
 
     for (let i = 0; i < n; i++) {
-      // 빠져나온 공은 출구에 세워둔다. 계속 떨어뜨리면 화면 밖으로 사라져서
-      // 정작 누가 걸렸는지 결과 화면에서 안 보인다.
-      if (exitAt[i] >= 0) continue;
-
-      vy[i] = Math.min(capVy, vy[i] + gravity);
-      x[i] += vx[i];
-      const fromY = y[i];
-      y[i] += vy[i];
-
-      if (y[i] >= FIELD_H + BALL_R) {
-        crossingTime[i] = tick + (fromY >= FIELD_H + BALL_R ? 0 : (FIELD_H + BALL_R - fromY) / vy[i]);
-        y[i] = FIELD_H + BALL_R;
-        x[i] = exit.center;
-        vx[i] = 0;
-        vy[i] = 0;
-        exitAt[i] = frames.length;
-        finished++;
-        lastExitFrame = tick;
-        continue;
-      }
-
-      // 깔때기 벽
-      const { center, halfWidth: hw } = courseAt(course, y[i]);
-      const left = center - hw + BALL_R;
-      const right = center + hw - BALL_R;
-      if (x[i] < left) {
-        x[i] = left;
-        vx[i] = Math.abs(vx[i]) * WALL_BOUNCE + rand() * 0.002;
-      } else if (x[i] > right) {
-        x[i] = right;
-        vx[i] = -Math.abs(vx[i]) * WALL_BOUNCE - rand() * 0.002;
-      }
-
-      // 페그
-      for (let p = 0; pegScale > 0 && p < pegs.length; p++) {
-        const peg = pegs[p];
-        const px = pegXAt(peg, tick);
-        const dx = x[i] - px;
-        const dy = y[i] - peg.y;
-        const d = Math.hypot(dx, dy);
-        const minD = peg.r * pegScale + BALL_R;
-        if (d >= minD || d === 0) continue;
-
-        const nx = dx / d;
-        const ny = dy / d;
-        const overlap = minD - d;
-        x[i] += nx * overlap;
-        y[i] += ny * overlap;
-
-        const pegVx = px - pegXAt(peg, tick - 1);
-        const dot = (vx[i] - pegVx) * nx + vy[i] * ny;
-        vx[i] = pegVx + (vx[i] - pegVx - 2 * dot * nx) * PEG_BOUNCE;
-        vy[i] = (vy[i] - 2 * dot * ny) * PEG_BOUNCE;
-        // 순서가 뒤집히는 주된 힘. 방향은 랜덤이되 세기는 0 이 되지 않게 —
-        // 그래야 페그 꼭대기에 얹혀서 멈추는 일이 없다.
-        vx[i] += (rand() < 0.5 ? -1 : 1) * (0.004 + rand() * 0.008);
-        if (peg.bumper) {
-          // 짧게 튀어 옆 경로로 갈 수 있게 접촉면의 바깥 방향으로 민다.
-          vx[i] += nx * 0.008;
-          vy[i] = Math.max(-0.004, vy[i] + ny * 0.003);
-        } else {
-          vy[i] = Math.max(vy[i], 0.0012 * FIELD_H);
+      for (let sub = 0; sub < SUB && exitAt[i] < 0; sub++) {
+        const time = tick + (sub + 1) / SUB;
+        vy[i] += gravity / SUB;
+        const speed = Math.hypot(vx[i], vy[i]);
+        if (speed > cap) {
+          vx[i] *= cap / speed;
+          vy[i] *= cap / speed;
         }
-        hits.push(p);
-      }
+        x[i] += vx[i] / SUB;
+        const fromY = y[i];
+        y[i] += vy[i] / SUB;
 
+        // 빠져나온 공은 출구에 세워둔다. 그 뒤의 낙하는 화면 쪽(drop.ts)이 맡는다.
+        if (y[i] >= FIELD_H + BALL_R) {
+          const step = y[i] - fromY;
+          crossingTime[i] = time - (step > 0 ? (y[i] - FIELD_H - BALL_R) / step / SUB : 0);
+          y[i] = FIELD_H + BALL_R;
+          x[i] = exit.center;
+          vx[i] = 0;
+          vy[i] = 0;
+          exitAt[i] = frames.length;
+          finished++;
+          lastExitFrame = tick;
+          break;
+        }
+
+        // 깔때기 벽. 벽이 기울어진 만큼 비스듬히 튕긴다
+        const { center, halfWidth } = courseAt(course, y[i]);
+        const ahead = courseAt(course, y[i] + 0.01);
+        for (const side of [-1, 1]) {
+          const wall = center + side * (halfWidth - BALL_R);
+          if ((x[i] - wall) * side <= 0) continue;
+          x[i] = wall;
+          const lean = (ahead.center + side * ahead.halfWidth - center - side * halfWidth) / 0.01;
+          const l = Math.hypot(1, lean);
+          const nx = -side / l;
+          const ny = (side * lean) / l;
+          const dot = vx[i] * nx + vy[i] * ny;
+          if (dot < 0) {
+            vx[i] -= (1 + WALL_BOUNCE) * dot * nx;
+            vy[i] -= (1 + WALL_BOUNCE) * dot * ny;
+          }
+        }
+
+        for (let p = 0; pegScale > 0 && p < pegs.length; p++) {
+          const peg = pegs[p];
+          const px = pegXAt(peg, time);
+          const dx = x[i] - px;
+          const dy = y[i] - peg.y;
+          const d = Math.hypot(dx, dy);
+          const minD = peg.r * pegScale + BALL_R;
+          if (d >= minD || d === 0) continue;
+
+          const nx = dx / d;
+          const ny = dy / d;
+          x[i] = px + nx * minD;
+          y[i] = peg.y + ny * minD;
+
+          const pegVx = (px - pegXAt(peg, time - 0.1)) * 10;
+          const dot = (vx[i] - pegVx) * nx + vy[i] * ny;
+          if (dot >= 0) continue;
+          const out = peg.bumper ? Math.max(BUMPER_KICK, -dot * PEG_BOUNCE) : -dot * PEG_BOUNCE;
+          vx[i] += (out - dot) * nx;
+          vy[i] += (out - dot) * ny;
+          // 순서가 뒤집히는 힘. 페그 꼭대기에 정통으로 떨어질수록 어디로 튈지 모른다
+          const top = Math.max(0, -ny) ** 4;
+          vx[i] += (rand() < 0.5 ? -1 : 1) * (0.0006 + rand() * 0.0034) * top;
+          if (peg.bumper || -dot > HEARD) hits.push(p);
+        }
+      }
+      if (exitAt[i] >= 0) continue;
       // 미세 진동. 벽이나 다른 공에 끼어 굳어버리는 걸 막는다.
-      vx[i] += (rand() - 0.5) * (0.0008 + urgency * 0.004);
-      vx[i] = Math.max(-MAX_VX, Math.min(MAX_VX, vx[i]));
+      vx[i] += (rand() - 0.5) * (0.0004 + urgency * 0.004);
     }
 
     // 공끼리 밀어내기. 출구가 좁아 줄이 서고, 거기서 순위가 또 바뀐다.

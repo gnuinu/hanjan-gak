@@ -94,6 +94,50 @@ export const sfx = {
     play([{ freq: 1180, dur: 0.5, type: 'triangle', gain: 0.12 }]);
     buzz([30, 20, 30]);
   },
+  /** 구슬이 놋쇠 핀에 부딪힌다 */
+  pin(bumper: boolean) {
+    const f = bumper ? 330 + Math.random() * 60 : 2100 + Math.random() * 1500;
+    if (bumper) play([{ freq: f, dur: 0.16, type: 'triangle', gain: 0.16 }, { freq: f * 1.5, dur: 0.1, delay: 0.03, type: 'square', gain: 0.03 }]);
+    else play([{ freq: f, dur: 0.09, type: 'sine', gain: 0.05 }]);
+    thump(0.03, bumper ? 1400 : 5200, 500, bumper ? 0.3 : 0.12);
+    if (bumper) buzz(8);
+  },
+  /** 유리나 쇠에 쨍 */
+  clink() {
+    play([
+      { freq: 2480, dur: 0.34, type: 'sine', gain: 0.09 },
+      { freq: 3710, dur: 0.22, type: 'sine', gain: 0.05 },
+    ]);
+    thump(0.03, 6000, 1800, 0.2);
+    buzz(10);
+  },
+  /** 술잔에 퐁당 */
+  plop() {
+    thump(0.32, 1500, 260, 0.6);
+    play([
+      { freq: 240, dur: 0.09, type: 'sine', gain: 0.3 },
+      { freq: 420, dur: 0.1, delay: 0.07, type: 'sine', gain: 0.24 },
+      { freq: 760, dur: 0.08, delay: 0.16, type: 'sine', gain: 0.1 },
+    ]);
+    buzz([20, 30, 90]);
+  },
+  /** 카드나 판이 휙 지나간다 */
+  whoosh() {
+    thump(0.16, 1600, 420, 0.22);
+  },
+  /** 심장 소리 한 번 */
+  heart() {
+    play([
+      { freq: 62, dur: 0.12, type: 'sine', gain: 0.4 },
+      { freq: 50, dur: 0.14, delay: 0.17, type: 'sine', gain: 0.32 },
+    ]);
+    buzz([14, 120, 10]);
+  },
+  /** 심지가 타들어 간다 */
+  fuse(sec: number) {
+    thump(sec, 7800, 5200, 0.22);
+    buzz([10, 40, 10, 30, 10, 20, 10, 10, 10]);
+  },
   /** 폭탄 */
   boom() {
     thump(0.9, 2600, 60, 0.9);
