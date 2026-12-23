@@ -30,6 +30,8 @@ button {
   border: none;
   background: none;
   cursor: pointer;
+  /* 화면 확대는 허용하되, 버튼을 빠르게 두 번 눌러 확대되는 것은 막는다 */
+  touch-action: manipulation;
 }
 
 input {
