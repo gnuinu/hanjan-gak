@@ -190,8 +190,8 @@ export function SpinWheel({ players, seed, onFinish }: GameProps) {
             <circle r="23" cy="2" fill="#000" opacity=".4" />
             <circle ref={hub} r="22" fill="url(#wh-brass)" />
             <circle r="17.5" fill="#0b1020" />
-            <text y="1" textAnchor="middle" dominantBaseline="central" className="wheel__hub" fontSize={phase === 'done' ? 21 : 9.6}>
-              {phase === 'done' ? players[target].emoji : '한잔각'}
+            <text y="1" textAnchor="middle" dominantBaseline="central" className="wheel__hub" fontSize={phase === 'done' || close ? 21 : 9.6}>
+              {phase === 'done' ? players[target].emoji : close ? players[under].emoji : '한잔각'}
             </text>
             <g ref={needle}>
               <path d="M-9-121Q0-127 9-121L2.6-91Q0-87-2.6-91z" fill="#000" opacity=".35" transform="translate(2 3)" />

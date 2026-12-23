@@ -124,10 +124,10 @@
   min-height: 40px;
   padding: 5px 22px;
   border-radius: 999px;
-  transition: background 0.3s;
 }
+/* 다가간 판이 이 자리까지 내려온다. 그동안은 가운데 원이 바늘 아래 사람을 보여 준다 */
 .is-close .wheel__say {
-  background: rgba(9, 12, 26, 0.88);
+  opacity: 0;
 }
 .wheel__name {
   display: inline-block;
