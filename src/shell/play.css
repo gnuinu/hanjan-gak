@@ -1,6 +1,7 @@
 .bail {
   position: fixed;
-  top: calc(var(--safe-t) + 8px);
+  /* 40px 원의 가운데를 제목 줄의 가운데에 맞춘다 */
+  top: calc(var(--safe-t) + 2px);
   right: 8px;
   width: 40px;
   height: 40px;
