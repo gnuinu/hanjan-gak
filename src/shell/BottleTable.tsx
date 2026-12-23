@@ -5,16 +5,39 @@ import { burstFrom } from '../ui/burst';
 import { sfx } from '../ui/feedback';
 import './bottle.css';
 
-/** 첫 화면의 술상. 가운데 병을 누르면 돌다가 한 사람을 가리킨다. */
+/** 자리 고리의 반지름과 칸 사이 틈(도). 그림 크기는 200x200 이다 */
+const RING = 83;
+const GAP = 1.6;
+
+/** 12시에서 시계 방향으로 deg 만큼 돌아간 점 */
+function at(deg: number, r: number): string {
+  const a = (deg * Math.PI) / 180;
+  return `${(100 + Math.sin(a) * r).toFixed(2)} ${(100 - Math.cos(a) * r).toFixed(2)}`;
+}
+
+/**
+ * 첫 화면의 병 돌리기. 가운데 병을 누르면 돌다가 한 사람을 가리킨다.
+ * 자리는 모두 고리 안에 있다. 밖으로 나오면 작은 화면에서 로고와 겹친다.
+ */
 export function BottleTable({ players }: { players: Player[] }) {
   const n = players.length;
   const seg = 360 / n;
   const bottle = useRef<SVGSVGElement>(null);
+  const beam = useRef<SVGGElement>(null);
+  const arcs = useRef<(SVGPathElement | null)[]>([]);
   const seats = useRef<(HTMLSpanElement | null)[]>([]);
+  const lit = useRef(-1);
   const [picked, setPicked] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const { angle, spin } = useSpin((a) => {
     if (bottle.current) bottle.current.style.transform = `rotate(${a}deg)`;
+    if (beam.current) beam.current.style.transform = `rotate(${a}deg)`;
+    // 병이 가리키는 칸에 불이 켜진다. 매 프레임이라 리액트를 거치지 않는다
+    const now = Math.round((((a % 360) + 360) % 360) / seg) % n;
+    if (now === lit.current) return;
+    arcs.current[lit.current]?.classList.remove('is-lit');
+    arcs.current[now]?.classList.add('is-lit');
+    lit.current = now;
   });
 
   const go = () => {
@@ -40,38 +63,33 @@ export function BottleTable({ players }: { players: Player[] }) {
 
   return (
     <div className="bt">
-      <div className="bt__table">
-        <svg className="bt__wood" viewBox="0 0 200 200" aria-hidden="true">
+      <div className={`bt__table ${busy ? 'is-busy' : ''} ${picked !== null ? 'has-pick' : ''}`} style={{ '--pick': picked === null ? undefined : players[picked].color } as CSSProperties}>
+        <svg className="bt__ring" viewBox="0 0 200 200" aria-hidden="true">
           <defs>
-            <radialGradient id="bt-top" cx=".42" cy=".34" r=".75">
-              <stop offset="0" stopColor="#8d5a33" />
-              <stop offset=".6" stopColor="#66391d" />
-              <stop offset="1" stopColor="#432310" />
+            <radialGradient id="bt-floor" cx=".5" cy=".4" r=".62">
+              <stop offset="0" stopColor="#27305a" />
+              <stop offset="1" stopColor="#10152a" />
             </radialGradient>
-            <clipPath id="bt-clip"><circle cx="100" cy="100" r="91" /></clipPath>
+            <radialGradient id="bt-light" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="64">
+              <stop offset="0" stopColor="currentColor" stopOpacity="0" />
+              <stop offset="1" stopColor="currentColor" stopOpacity=".55" />
+            </radialGradient>
           </defs>
-          <circle cx="100" cy="106" r="95" fill="#050811" opacity=".55" />
-          <circle cx="100" cy="100" r="96" fill="#2d170a" />
-          <circle cx="100" cy="100" r="91" fill="url(#bt-top)" />
-          <g clipPath="url(#bt-clip)" stroke="#351b0b" strokeOpacity=".5" fill="none">
-            <path d="M0 46h200M0 82h200M0 118h200M0 154h200" strokeWidth="1.4" />
-            <path d="M8 30q50-6 90 2t110-4M0 64q60 7 110 0t100 4M0 100q40-5 100 1t110-3M0 136q60 6 100-1t110 5M10 170q50-5 90 1t110-2" strokeOpacity=".28" />
+          <circle cx="100" cy="100" r="64" fill="url(#bt-floor)" />
+          <g ref={beam} className="bt__beam">
+            <path d={`M100 100L${at(-17, 64)}A64 64 0 0 1 ${at(17, 64)}Z`} fill="url(#bt-light)" />
           </g>
-          <circle cx="100" cy="100" r="91" fill="none" stroke="#c98a4e" strokeOpacity=".35" strokeWidth="1.5" />
-          {players.map((p, i) => {
-            const a = (i * seg * Math.PI) / 180;
-            const x = 100 + Math.sin(a) * 72;
-            const y = 100 - Math.cos(a) * 72;
-            const s = n > 8 ? 0.72 : 1;
-            return (
-              <g key={p.id} transform={`translate(${x} ${y}) scale(${s})`}>
-                <circle cy="1.5" r="10.5" fill="#1d0e05" opacity=".45" />
-                <circle r="9.5" fill="#dff1f4" fillOpacity=".35" stroke="#eefafc" strokeOpacity=".85" strokeWidth="1.4" />
-                <circle r="6.6" fill="#a9dfd2" fillOpacity=".7" />
-                <path d="M-5-4a7 7 0 0 1 5-3" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-              </g>
-            );
-          })}
+          {players.map((p, i) => (
+            <path
+              key={p.id}
+              ref={(el) => {
+                arcs.current[i] = el;
+              }}
+              className={`bt__arc ${picked === i ? 'is-picked' : ''}`}
+              style={{ '--c': p.color } as CSSProperties}
+              d={`M${at(i * seg - seg / 2 + GAP, RING)}A${RING} ${RING} 0 ${seg - GAP * 2 > 180 ? 1 : 0} 1 ${at(i * seg + seg / 2 - GAP, RING)}`}
+            />
+          ))}
         </svg>
 
         <button className="bt__spin" onClick={go} aria-label="병 돌리기">
@@ -99,9 +117,8 @@ export function BottleTable({ players }: { players: Player[] }) {
         {players.map((p, i) => {
           const a = (i * seg * Math.PI) / 180;
           const style = {
-            '--c': p.color,
-            left: `${50 + Math.sin(a) * 57}%`,
-            top: `${50 - Math.cos(a) * 57}%`,
+            left: `${50 + (Math.sin(a) * RING) / 2}%`,
+            top: `${50 - (Math.cos(a) * RING) / 2}%`,
           } as CSSProperties;
           return (
             <span
@@ -109,7 +126,7 @@ export function BottleTable({ players }: { players: Player[] }) {
               ref={(el) => {
                 seats.current[i] = el;
               }}
-              className={`bt__seat ${n > 8 ? 'is-small' : ''} ${picked === i ? 'is-picked' : ''} ${picked !== null && picked !== i ? 'is-out' : ''}`}
+              className={`bt__seat ${picked !== null && picked !== i ? 'is-out' : ''}`}
               style={style}
               aria-hidden="true"
             >

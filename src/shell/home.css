@@ -1,11 +1,15 @@
-.home__gnuinu {
-  display: inline-flex;
+/* 로고는 맨 위 한 줄. 아래 고리와 자리를 다투지 않는다 */
+.home__top {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
   align-items: center;
-  justify-content: center;
+}
+.home__gnuinu {
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
-  flex-shrink: 0;
-  margin: -10px 0 0 -10px;
+  margin-left: -10px;
 }
 
 .home__body {
@@ -13,15 +17,16 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 10px;
+  padding-top: 14px;
 }
 
 .home__logo {
-  font-size: clamp(46px, 14vw, 76px);
-  margin-top: -40px;
+  margin: 0;
+  font-size: clamp(34px, 10.5vw, 46px);
+  text-align: center;
   color: var(--amber);
   letter-spacing: 0.02em;
-  text-shadow: 0 0 40px rgba(255, 176, 32, 0.25);
 }
 .home__badges {
   display: flex;

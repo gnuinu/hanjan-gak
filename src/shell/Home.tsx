@@ -25,9 +25,11 @@ export function Home() {
 
   return (
     <div className="screen home">
-      <HomeLink className="home__gnuinu" />
+      <header className="home__top">
+        <HomeLink className="home__gnuinu" />
+        <h1 className="home__logo display">한잔각</h1>
+      </header>
       <div className="screen__body home__body">
-        <div className="home__logo display">한잔각</div>
         <BottleTable players={players} />
 
         <div className="home__badges">
