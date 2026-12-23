@@ -27,8 +27,13 @@ export function ResultScreen() {
 
   useEffect(() => {
     if (!revealed) return;
-    sfx.reveal();
-    burstFrom(card.current, ['#ffb020', '#e4483c', '#4ea8ff', '#38d4c8', '#f2efe6'], { count: 80, speed: 720 });
+    // 카드를 넘길 때 쿵, 앞면이 보일 때 짠
+    sfx.penalty();
+    const id = window.setTimeout(() => {
+      sfx.reveal();
+      burstFrom(card.current, ['#ffb020', '#e4483c', '#4ea8ff', '#38d4c8', '#f2efe6'], { count: 80, speed: 720 });
+    }, 220);
+    return () => window.clearTimeout(id);
   }, [revealed]);
 
   if (!last) return <Navigate to="/games" replace />;

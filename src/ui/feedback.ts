@@ -5,21 +5,33 @@ import { useSession } from '../store/session';
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 
+const LOUDNESS = 1.15;
+/** 이 크기까지 들어와도 곡선이 받아낸다 */
+const CURVE_RANGE = 3;
+
+/** 0.7까지는 그대로 두고, 그 위는 0.98을 넘지 않게 둥글게 누른다 */
+function softLimit() {
+  const curve = new Float32Array(4097);
+  for (let i = 0; i < curve.length; i++) {
+    const x = (i / 2048 - 1) * CURVE_RANGE;
+    const a = Math.abs(x);
+    curve[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28));
+  }
+  return curve;
+}
+
 function audio(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   const Ctor = window.AudioContext ?? (window as any).webkitAudioContext;
   if (!Ctor) return null;
   if (!ctx) {
     ctx = new Ctor();
-    // 마스터 게인 + 리미터: 소리가 겹쳐도 찌그러지지 않게 한곳에서 눌러준다.
+    // 소리가 겹쳐도 찌그러지지 않게 한곳에서 눌러준다.
+    // 컴프레서는 켜진 직후 소리를 막고 있어서 첫 탭이 작게 났다. 상태가 없는 곡선으로 누른다.
     master = ctx.createGain();
-    master.gain.value = 0.9;
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -12;
-    limiter.knee.value = 18;
-    limiter.ratio.value = 12;
-    limiter.attack.value = 0.002;
-    limiter.release.value = 0.18;
+    master.gain.value = LOUDNESS / CURVE_RANGE;
+    const limiter = ctx.createWaveShaper();
+    limiter.curve = softLimit();
     master.connect(limiter).connect(ctx.destination);
   }
   if (ctx.state === 'suspended') void ctx.resume();
@@ -215,7 +227,7 @@ export const sfx = {
   },
   /** 카드나 판이 휙 지나간다 */
   whoosh() {
-    sweep(0.22, 500, 2600, 0.16);
+    sweep(0.22, 500, 2600, 0.34);
   },
   /** 숫자를 외친다. 뒤로 갈수록 높아진다 */
   call(n: number) {
