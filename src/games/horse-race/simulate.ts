@@ -13,9 +13,12 @@ export interface RaceResult {
 
 const MAX_TICKS = 900;
 const AVG_TICKS = 400; // 60틱/초 기준 약 6.7초
-/** 한 틱에 나아가는 기준 거리. UI 가 속도를 배속으로 환산할 때도 쓴다 */
-export const NOMINAL_STEP = 1 / AVG_TICKS;
-const BASE = NOMINAL_STEP;
+/** 한 틱에 나아가는 기준 거리 */
+const BASE = 1 / AVG_TICKS;
+
+/** 역주행: 이만큼의 거리를 이 틱 동안 뒷걸음친다 */
+const REVERSE_DIST = 0.045;
+const REVERSE_TICKS = 28;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -31,6 +34,7 @@ export function simulateRace(playerCount: number, seed: number): RaceResult {
   const form = Array.from({ length: n }, () => 0.9 + rand() * 0.2);
   const stun = new Array<number>(n).fill(0);
   const boost = new Array<number>(n).fill(0);
+  const back = new Array<number>(n).fill(0);
   const finish = new Array<number>(n).fill(-1);
   const events: RaceEvent[] = [];
 
@@ -45,7 +49,7 @@ export function simulateRace(playerCount: number, seed: number): RaceResult {
       form[i] = clamp(form[i] + (rand() - 0.5) * 0.07, 0.7, 1.35);
 
       // 돌발 이벤트는 한 틱에 하나만. 화면에서 뭐가 터졌는지 읽혀야 한다.
-      if (!effect && stun[i] === 0 && boost[i] === 0 && t > 40 && rand() < 0.0018) {
+      if (!effect && stun[i] === 0 && boost[i] === 0 && back[i] === 0 && t > 40 && rand() < 0.0018) {
         const roll = rand();
         if (roll < 0.45) {
           stun[i] = 22;
@@ -54,10 +58,15 @@ export function simulateRace(playerCount: number, seed: number): RaceResult {
           boost[i] = 30;
           effect = { horse: i, type: 'boost' };
         } else {
-          stun[i] = 14;
-          pos[i] = Math.max(0, pos[i] - 0.05);
+          back[i] = REVERSE_TICKS;
           effect = { horse: i, type: 'reverse' };
         }
+      }
+
+      if (back[i] > 0) {
+        back[i] -= 1;
+        pos[i] = Math.max(0, pos[i] - REVERSE_DIST / REVERSE_TICKS);
+        continue;
       }
 
       let mult = form[i] * (0.75 + rand() * 0.5);

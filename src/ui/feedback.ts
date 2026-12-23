@@ -84,6 +84,16 @@ export const sfx = {
     thump(0.03, 5200, 1800, 0.3);
     buzz(5);
   },
+  /** 말발굽. 가까울수록 크게 */
+  hoof(near: number) {
+    thump(0.07, 420, 90, 0.5 * near);
+  },
+  /** 출발 게이트가 열린다 */
+  gate() {
+    thump(0.16, 3800, 240, 0.7);
+    play([{ freq: 1180, dur: 0.5, type: 'triangle', gain: 0.12 }]);
+    buzz([30, 20, 30]);
+  },
   /** 폭탄 */
   boom() {
     thump(0.9, 2600, 60, 0.9);
@@ -119,3 +129,35 @@ export const sfx = {
     buzz([30, 30, 30, 30, 90]);
   },
 };
+
+/** 관중석의 함성. 잡음을 걸러 계속 흘리고, 크기만 바꾼다 */
+export function crowd() {
+  const ac = useSession.getState().settings.sound ? audio() : null;
+  if (!ac) return { level: (_: number) => {}, stop: () => {} };
+  const len = ac.sampleRate * 2;
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (0.7 + 0.3 * Math.sin((i / len) * Math.PI * 14));
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  const band = ac.createBiquadFilter();
+  band.type = 'bandpass';
+  band.Q.value = 0.6;
+  band.frequency.value = 620;
+  const amp = ac.createGain();
+  amp.gain.value = 0;
+  src.connect(band).connect(amp).connect(ac.destination);
+  src.start();
+  return {
+    /** 0~1 */
+    level(v: number) {
+      amp.gain.setTargetAtTime(v * 0.13, ac.currentTime, 0.25);
+      band.frequency.setTargetAtTime(520 + v * 520, ac.currentTime, 0.4);
+    },
+    stop() {
+      amp.gain.setTargetAtTime(0, ac.currentTime, 0.12);
+      src.stop(ac.currentTime + 0.6);
+    },
+  };
+}
