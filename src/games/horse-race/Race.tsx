@@ -10,11 +10,12 @@ import { GameLabel } from '../../ui/GameIcon';
 import { crowd, sfx } from '../../ui/feedback';
 import { useSession } from '../../store/session';
 import './race.css';
+import { t } from '../../i18n';
 
 const EFFECT_LABEL = {
-  stumble: '휘청!',
-  boost: '스퍼트!',
-  reverse: '뒤로 간다?!',
+  stumble: t('휘청!'),
+  boost: t('스퍼트!'),
+  reverse: t('뒤로 간다?!'),
 } as const;
 
 /** 마지막 말이 들어오고 결과를 띄우기까지의 틱 */
@@ -229,13 +230,13 @@ export function Race({ players, seed, onFinish }: GameProps) {
       </div>
 
       <div className="stage__head" ref={head}>
-        <GameLabel id="horse-race">경마</GameLabel>
+        <GameLabel id="horse-race">{t('경마')}</GameLabel>
       </div>
 
       <div className="race__call" aria-live="polite">
         {slow ? (
           <span key="slow" className="race__toast is-slow">
-            {targetMode ? '1등은 누구?' : '꼴찌는 누구?'}
+            {targetMode ? t('1등은 누구?') : t('꼴찌는 누구?')}
           </span>
         ) : (
           toast && (
@@ -247,7 +248,7 @@ export function Race({ players, seed, onFinish }: GameProps) {
       </div>
 
       <div className="race__tail" ref={tail}>
-        <ol className={`race__board ${n > 6 ? 'is-two' : ''}`} style={{ '--cols': cols, '--rows': Math.ceil(n / cols) } as CSSProperties} aria-label="순위">
+        <ol className={`race__board ${n > 6 ? 'is-two' : ''}`} style={{ '--cols': cols, '--rows': Math.ceil(n / cols) } as CSSProperties} aria-label={t('순위')}>
           {players.map((p, i) => {
             const at = place[i];
             const out = !targetMode && at === n - 1 && phase !== 'gate';
@@ -269,10 +270,10 @@ export function Race({ players, seed, onFinish }: GameProps) {
         {phase === 'done' && (
           <div className="race__foot">
             {targetMode ? (
-              <TargetPicker players={players} title={`1등 ${players[winner].name}, 마실 사람 지목!`} onPick={(id) => onFinish([id])} />
+              <TargetPicker players={players} title={t('1등 {0}, 마실 사람 지목!', players[winner].name)} onPick={(id) => onFinish([id])} />
             ) : (
               <button className="btn btn--primary btn--lg" onClick={() => onFinish([players[loser].id])}>
-                {players[loser].name} 꼴찌, 벌칙 뽑기
+                {t('{0} 꼴찌, 벌칙 뽑기', players[loser].name)}
               </button>
             )}
           </div>
@@ -281,7 +282,7 @@ export function Race({ players, seed, onFinish }: GameProps) {
 
       {phase === 'gate' && (
         <div className="race__count">
-          <Countdown icon="horse-race" title="경마" tagline={targetMode ? '1등이 지목한다' : '꼴찌가 마신다'} onDone={() => go('run')} />
+          <Countdown icon="horse-race" title={t('경마')} tagline={targetMode ? t('1등이 지목한다') : t('꼴찌가 마신다')} onDone={() => go('run')} />
         </div>
       )}
     </div>

@@ -7,6 +7,7 @@ import { GameIcon } from '../ui/GameIcon';
 import { TopBar } from '../ui/TopBar';
 import { sfx } from '../ui/feedback';
 import './picker.css';
+import { t } from '../i18n';
 
 export function GamePicker() {
   const nav = useNavigate();
@@ -32,11 +33,11 @@ export function GamePicker() {
   return (
     <div className="screen">
       <TopBar
-        title="뭐 할까"
+        title={t('뭐 할까')}
         onBack={() => nav('/')}
         right={
           history.length > 0 ? (
-            <button className="iconbtn" onClick={() => nav('/stats')} aria-label="오늘의 기록">
+            <button className="iconbtn" onClick={() => nav('/stats')} aria-label={t('오늘의 기록')}>
               <GameIcon id="records" size={22} />
             </button>
           ) : undefined
@@ -45,7 +46,7 @@ export function GamePicker() {
 
       <div className="screen__body stack">
         <Button size="lg" onClick={random}>
-          <GameIcon id="dice" size={32} /> 아무거나 골라 줘
+          <GameIcon id="dice" size={32} />{' '}{t('아무거나 골라 줘')}
         </Button>
 
         <div className="grid">
@@ -56,7 +57,7 @@ export function GamePicker() {
                 <span className="gamecard__title">{meta.title}</span>
                 <span className="gamecard__tag">{meta.tagline}</span>
               </span>
-              {meta.audience === 'couple' && <span className="gamecard__badge">커플</span>}
+              {meta.audience === 'couple' && <span className="gamecard__badge">{t('커플')}</span>}
             </button>
           ))}
         </div>
@@ -70,8 +71,8 @@ export function GamePicker() {
                 </span>
                 <span className="hint">
                   {meta.audience === 'couple'
-                    ? '커플 모드 전용'
-                    : `${meta.minPlayers}~${meta.maxPlayers}명`}
+                    ? t('커플 모드 전용')
+                    : t('{0}~{1}명', meta.minPlayers, meta.maxPlayers)}
                 </span>
               </div>
             ))}
@@ -82,10 +83,10 @@ export function GamePicker() {
       <div className="screen__foot">
         <div className="row" style={{ gap: 10 }}>
           <Button variant="ghost" onClick={() => nav('/players')}>
-            멤버 {players.length}명
+            {t('멤버 {0}명', players.length)}
           </Button>
           <Button variant="ghost" onClick={() => nav('/settings')}>
-            설정
+            {t('설정')}
           </Button>
         </div>
       </div>

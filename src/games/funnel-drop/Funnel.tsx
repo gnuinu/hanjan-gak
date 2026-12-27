@@ -10,6 +10,7 @@ import { FunnelFlat } from './FunnelFlat';
 import { createScene, type Scene } from './scene';
 import { simulateFunnel } from './simulate';
 import './funnel.css';
+import { t } from '../../i18n';
 
 /** 잔에 빠진 뒤 결과를 띄우기까지의 틱 */
 const AFTER = 62;
@@ -54,7 +55,7 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
     };
     // 카운트다운이 먼저 그려진 다음에 판을 짠다
     const boot = window.setTimeout(async () => {
-      await document.fonts.load('100px "Black Han Sans"', '한잔각').catch(() => {});
+      await document.fonts.load('100px "Black Han Sans"', t('한잔각')).catch(() => {});
       if (!box.isConnected) return;
       canvas.addEventListener('webglcontextlost', drop);
       box.append(canvas);
@@ -183,24 +184,24 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
       </div>
 
       <div className="stage__head" ref={head}>
-        <GameLabel id="funnel-drop">깔때기</GameLabel>
+        <GameLabel id="funnel-drop">{t('깔때기')}</GameLabel>
         <span className="topbar__spacer" />
-        {phase !== 'ready' && <span className="fn__status">{Math.min(hud.out, n - 1)}/{n}명 탈출</span>}
+        {phase !== 'ready' && <span className="fn__status">{t('{0}/{1}명 탈출', Math.min(hud.out, n - 1), n)}</span>}
       </div>
 
-      {hud.duel && <div className="fn__call">마지막 한 명은 누구?</div>}
+      {hud.duel && <div className="fn__call">{t('마지막 한 명은 누구?')}</div>}
 
       <div className="fn__foot" ref={foot}>
         {phase === 'done' ? (
           <button className="btn btn--danger btn--lg fn__result" onClick={() => onFinish([players[loser].id])}>
-            {players[loser].name} 퐁당, 벌칙 뽑기
+            {t('{0} 퐁당, 벌칙 뽑기', players[loser].name)}
           </button>
         ) : (
-          <div className="fn__leaders" aria-label="뒤처진 두 명">
+          <div className="fn__leaders" aria-label={t('뒤처진 두 명')}>
             {phase === 'running' &&
               hud.pair.map((i, k) => (
                 <span key={i} style={{ borderColor: players[i].color }}>
-                  <b>{n - k}등</b> {players[i].emoji} {players[i].name}
+                  <b>{t('{0}등', n - k)}</b> {players[i].emoji} {players[i].name}
                 </span>
               ))}
           </div>
@@ -209,7 +210,7 @@ export function FunnelDrop({ players, seed, onFinish }: GameProps) {
 
       {phase === 'ready' && (
         <div className="fn__count">
-          <Countdown icon="funnel-drop" title="깔때기" tagline="꼴찌로 나온 공이 벌칙잔에 빠진다" onDone={() => go('running')} />
+          <Countdown icon="funnel-drop" title={t('깔때기')} tagline={t('꼴찌로 나온 공이 벌칙잔에 빠진다')} onDone={() => go('running')} />
         </div>
       )}
     </div>

@@ -8,6 +8,7 @@ import { GameLabel } from '../../ui/GameIcon';
 import { Handoff } from '../../ui/Handoff';
 import { sfx } from '../../ui/feedback';
 import './telepathy.css';
+import { t } from '../../i18n';
 
 type Phase = 'handoff' | 'answer' | 'reveal';
 
@@ -50,13 +51,13 @@ export function Telepathy({ players, seed, onFinish }: GameProps) {
   }
 
   if (phase === 'handoff') {
-    return <Handoff player={player} what="남들 몰래 하나만 고르세요" done={turn} total={players.length} onReady={() => setPhase('answer')} />;
+    return <Handoff player={player} what={t('남들 몰래 하나만 고르세요')} done={turn} total={players.length} onReady={() => setPhase('answer')} />;
   }
 
   return (
     <div className="stage tp">
       <div className="stage__head">
-        <GameLabel id="telepathy">텔레파시</GameLabel>
+        <GameLabel id="telepathy">{t('텔레파시')}</GameLabel>
         <span className="topbar__spacer" />
         <span style={{ color: player.color }}>
           {player.emoji} {player.name}
@@ -71,7 +72,7 @@ export function Telepathy({ players, seed, onFinish }: GameProps) {
             </button>
           ))}
         </div>
-        <div className="hint center">다수와 같은 답을 골라야 산다. 소수파가 마신다.</div>
+        <div className="hint center">{t('다수와 같은 답을 골라야 산다. 소수파가 마신다.')}</div>
       </div>
     </div>
   );
@@ -112,7 +113,7 @@ function Reveal({ players, answers, q, options, onFinish }: { players: GameProps
   return (
     <div className="stage tp">
       <div className="stage__head">
-        <GameLabel id="telepathy">텔레파시</GameLabel>
+        <GameLabel id="telepathy">{t('텔레파시')}</GameLabel>
       </div>
       <div className="stage__body tp__reveal">
         <div className="tp__q display">{q}</div>
@@ -136,13 +137,13 @@ function Reveal({ players, answers, q, options, onFinish }: { players: GameProps
           })}
         </div>
         <div className={`tp__verdict display ${verdict.synced ? 'is-good' : ''}`} aria-live="polite">
-          {over ? <span>{verdict.synced ? '텔레파시 성공!' : verdict.loserIndices.length === n ? '아무도 안 통했다' : '여기가 소수파'}</span> : ''}
+          {over ? <span>{verdict.synced ? t('텔레파시 성공!') : verdict.loserIndices.length === n ? t('아무도 안 통했다') : t('여기가 소수파')}</span> : ''}
         </div>
       </div>
       <div className="stage__foot tp__foot">
         {over && (
           <button className={`btn btn--lg ${verdict.synced ? 'btn--primary' : 'btn--danger'}`} onClick={() => onFinish(verdict.loserIndices.map((i) => players[i].id))}>
-            {verdict.synced ? '벌칙 없이 통과' : verdict.loserIndices.length > 4 ? `${verdict.loserIndices.length}명 벌칙 뽑기` : `${verdict.loserIndices.map((i) => players[i].name).join(', ')} 벌칙 뽑기`}
+            {verdict.synced ? t('벌칙 없이 통과') : verdict.loserIndices.length > 4 ? t('{0}명 벌칙 뽑기', verdict.loserIndices.length) : t('{0} 벌칙 뽑기', verdict.loserIndices.map((i) => players[i].name).join(', '))}
           </button>
         )}
       </div>

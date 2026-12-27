@@ -5,6 +5,7 @@ import { Button } from '../ui/Button';
 import { TopBar } from '../ui/TopBar';
 import { sfx } from '../ui/feedback';
 import './players.css';
+import { t } from '../i18n';
 
 export function PlayerSetup() {
   const nav = useNavigate();
@@ -25,7 +26,7 @@ export function PlayerSetup() {
 
   return (
     <div className="screen">
-      <TopBar title="누가 왔나요" onBack={() => nav('/')} />
+      <TopBar title={t('누가 왔나요')} onBack={() => nav('/')} />
 
       <div className="screen__body stack">
         <div className="seg seg--wide">
@@ -36,7 +37,7 @@ export function PlayerSetup() {
               setPartyMode('friends');
             }}
           >
-            🍻 친구끼리
+            {t('🍻 친구끼리')}
           </button>
           <button
             className={partyMode === 'couple' ? 'is-on' : ''}
@@ -45,13 +46,13 @@ export function PlayerSetup() {
               setPartyMode('couple');
             }}
           >
-            💞 커플끼리
+            {t('💞 커플끼리')}
           </button>
         </div>
 
         {locked ? (
           <p className="hint">
-            커플 모드는 2명 고정. 커플 전용 게임과 벌칙이 열리고, 단체용 벌칙은 빠집니다.
+            {t('커플 모드는 2명 고정. 커플 전용 게임과 벌칙이 열리고, 단체용 벌칙은 빠집니다.')}
           </p>
         ) : (
           <div className="counter">
@@ -74,7 +75,7 @@ export function PlayerSetup() {
                   sfx.tap();
                   cycleEmoji(p.id);
                 }}
-                aria-label="이모지 바꾸기"
+                aria-label={t('이모지 바꾸기')}
               >
                 {p.emoji}
               </button>
@@ -106,9 +107,9 @@ export function PlayerSetup() {
 
       <div className="screen__foot">
         <Button size="lg" onClick={() => nav('/games')}>
-          저장하고 시작
+          {t('저장하고 시작')}
         </Button>
-        <p className="hint center">이름과 이모지는 다음에 켤 때도 그대로 남습니다.</p>
+        <p className="hint center">{t('이름과 이모지는 다음에 켤 때도 그대로 남습니다.')}</p>
       </div>
     </div>
   );

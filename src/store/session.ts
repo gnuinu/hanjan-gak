@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { nanoid } from 'nanoid';
 import type { PartyMode, Penalty, Player, RoundResult, Settings } from '../domain/types';
+import { t } from '../i18n';
 
 const COLORS = [
   'var(--p1)',
@@ -23,10 +24,19 @@ const EMOJIS = ['🐰', '🐻', '🦊', '🐼', '🐯', '🐸', '🐵', '🦄', 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 12;
 
+// 어느 언어로 만들어졌든 기본 이름은 알아보고 지금 언어로 바꾼다. 직접 지은 이름은 그대로 둔다.
+const NUMBERED = /^(?:P(\d+)|(\d+)[번番号])$/;
+const ME = /^(나|Me|私|我)$/;
+const YOU = /^(너|You|あなた|你)$/;
+function localName(name: string): string {
+  const m = NUMBERED.exec(name);
+  return m ? t('{0}번', m[1] ?? m[2]) : ME.test(name) ? t('나') : YOU.test(name) ? t('너') : name;
+}
+
 export function makePlayer(index: number, name?: string): Player {
   return {
     id: nanoid(8),
-    name: name ?? `${index + 1}번`,
+    name: name ?? t('{0}번', index + 1),
     color: COLORS[index % COLORS.length],
     emoji: EMOJIS[index % EMOJIS.length],
   };
@@ -40,10 +50,10 @@ function makePlayers(count: number): Player[] {
 function coupleDefaults(players: Player[]): Player[] {
   const next = players.slice(0, 2);
   while (next.length < 2) next.push(makePlayer(next.length));
-  const labels = ['나', '너'];
+  const labels = [t('나'), t('너')];
   const emojis = ['💛', '💙'];
   return next.map((p, i) =>
-    /^\d+번$/.test(p.name) ? { ...p, name: labels[i], emoji: emojis[i] } : p,
+    NUMBERED.test(p.name) ? { ...p, name: labels[i], emoji: emojis[i] } : p,
   );
 }
 
@@ -158,6 +168,10 @@ export const useSession = create<SessionState>()(
       // 이름을 맞추자고 남의 데이터를 버릴 이유가 없다.
       name: 'hanjankak/session',
       version: 1,
+      merge: (saved, now) => {
+        const next = { ...now, ...(saved as Partial<SessionState>) };
+        return { ...next, players: next.players.map((p) => ({ ...p, name: localName(p.name) })) };
+      },
       // history 는 이번 자리 한정. 저장하지 않는다.
       partialize: (s) => ({
         players: s.players,

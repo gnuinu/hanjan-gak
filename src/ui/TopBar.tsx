@@ -1,4 +1,5 @@
 import { sfx } from './feedback';
+import { t } from '../i18n';
 
 interface Props {
   title: string;
@@ -16,7 +17,7 @@ export function TopBar({ title, onBack, right }: Props) {
             sfx.cancel();
             onBack();
           }}
-          aria-label="뒤로"
+          aria-label={t('뒤로')}
         >
           ←
         </button>

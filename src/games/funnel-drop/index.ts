@@ -1,11 +1,12 @@
 import type { GameModule } from '../../domain/game';
 import { FunnelDrop } from './Funnel';
+import { t } from '../../i18n';
 
 export const funnelDrop: GameModule = {
   meta: {
     id: 'funnel-drop',
-    title: '깔때기',
-    tagline: '마지막으로 빠져나온 사람이 벌칙',
+    title: t('깔때기'),
+    tagline: t('마지막으로 빠져나온 사람이 벌칙'),
     emoji: '🫗',
     minPlayers: 2,
     maxPlayers: 12,

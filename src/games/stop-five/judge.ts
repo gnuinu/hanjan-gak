@@ -11,6 +11,7 @@
  */
 
 /** 맞춰야 하는 시간 */
+import { t } from '../../i18n';
 export const TARGET_MS = 5000;
 
 /** 이 시간까지는 숫자를 보여 준다. 다 같은 지점에서 출발해야 실력 싸움이 된다 */
@@ -60,12 +61,12 @@ export function formatGap(ms: number): string {
 
 /** 결과 화면에 띄울 한마디 */
 export function verdictOf(ms: number): string {
-  if (isTimeout(ms)) return '포기';
+  if (isTimeout(ms)) return t('포기');
   const err = errorOf(ms);
-  if (err === 0) return '완벽';
-  if (err <= 50) return '칼 같다';
-  if (err <= 200) return '거의 정확';
-  if (err <= 500) return '무난';
-  if (err <= 1200) return '아쉽다';
-  return '엉망';
+  if (err === 0) return t('완벽');
+  if (err <= 50) return t('칼 같다');
+  if (err <= 200) return t('거의 정확');
+  if (err <= 500) return t('무난');
+  if (err <= 1200) return t('아쉽다');
+  return t('엉망');
 }

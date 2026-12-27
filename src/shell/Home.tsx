@@ -2,9 +2,11 @@ import { useNavigate } from 'react-router-dom';
 import { useSession } from '../store/session';
 import { Button } from '../ui/Button';
 import { BottleTable } from './BottleTable';
+import { LangSelect } from '../ui/LangSelect';
 import { HomeLink } from '../ui/HomeLink';
 import { sfx } from '../ui/feedback';
 import './home.css';
+import { t } from '../i18n';
 
 export function Home() {
   const nav = useNavigate();
@@ -27,33 +29,34 @@ export function Home() {
     <div className="screen home">
       <header className="home__top">
         <HomeLink className="home__gnuinu" />
-        <h1 className="home__logo display">한잔각</h1>
+        <h1 className="home__logo display">{t('한잔각')}</h1>
+        <LangSelect className="home__lang" />
       </header>
       <div className="screen__body home__body">
         <BottleTable players={players} />
 
         <div className="home__badges">
-          <span className="chip">{settings.partyMode === 'couple' ? '커플끼리' : '친구끼리'}</span>
-          <span className="chip">{players.length}명</span>
-          <span className="chip">벌칙 {['순함', '보통', '매움'][settings.penaltyLevel - 1]}</span>
-          {settings.drinkFreeMode && <span className="chip chip--on">음주 무관</span>}
+          <span className="chip">{settings.partyMode === 'couple' ? t('커플끼리') : t('친구끼리')}</span>
+          <span className="chip">{t('{0}명', players.length)}</span>
+          <span className="chip">{t('벌칙 {0}', [t('순함'), t('보통'), t('매움')][settings.penaltyLevel - 1])}</span>
+          {settings.drinkFreeMode && <span className="chip chip--on">{t('음주 무관')}</span>}
         </div>
       </div>
 
       <div className="screen__foot">
         <Button size="lg" onClick={start}>
-          게임 고르기
+          {t('게임 고르기')}
         </Button>
         <div className="row" style={{ gap: 10 }}>
           <Button variant="ghost" onClick={() => nav('/players')}>
-            멤버
+            {t('멤버')}
           </Button>
           <Button variant="ghost" onClick={() => nav('/settings')}>
-            설정
+            {t('설정')}
           </Button>
         </div>
         <p className="hint center">
-          벌칙은 언제든 그냥 넘겨도 됩니다. 술은 마시고 싶은 만큼만.
+          {t('벌칙은 언제든 그냥 넘겨도 됩니다. 술은 마시고 싶은 만큼만.')}
         </p>
       </div>
     </div>

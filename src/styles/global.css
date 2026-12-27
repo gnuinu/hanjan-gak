@@ -219,3 +219,21 @@ input {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* 일본어와 중국어는 낱말 사이에 빈칸이 없어서 글자마다 줄을 바꾼다. 서체도 그 나라 글자 모양을 먼저 쓴다 */
+:lang(ja) body,
+:lang(zh) body {
+  word-break: normal;
+}
+:lang(ja) {
+  --font-body: 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', system-ui, sans-serif;
+  --font-display: 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', system-ui, sans-serif;
+}
+:lang(zh) {
+  --font-body: 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans SC', system-ui, sans-serif;
+  --font-display: 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans SC', system-ui, sans-serif;
+}
+:lang(ja) .display,
+:lang(zh) .display {
+  font-weight: 900;
+}

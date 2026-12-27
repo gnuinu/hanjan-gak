@@ -6,6 +6,7 @@ import { burstFrom } from '../../ui/burst';
 import { sfx } from '../../ui/feedback';
 import { useSpin } from '../../ui/useSpin';
 import './wheel.css';
+import { lang, t } from '../../i18n';
 
 const SPIN_MS = 6400;
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -106,7 +107,7 @@ export function SpinWheel({ players, seed, onFinish }: GameProps) {
   return (
     <div className="stage">
       <div className="stage__head">
-        <GameLabel id="spin-wheel">룰렛</GameLabel>
+        <GameLabel id="spin-wheel">{t('룰렛')}</GameLabel>
       </div>
 
       <div className={`stage__body wheel is-${phase} ${close ? 'is-close' : ''}`} style={{ '--c': players[target].color } as CSSProperties}>
@@ -117,7 +118,7 @@ export function SpinWheel({ players, seed, onFinish }: GameProps) {
             className="wheel__svg"
             viewBox="-120 -124 240 246"
             role="img"
-            aria-label={`${players.map((p) => p.name).join(', ')} 룰렛`}
+            aria-label={t('{0} 룰렛', players.map((p) => p.name).join(', '))}
             onPointerDown={grab}
             onPointerMove={pull}
             onPointerUp={release}
@@ -190,8 +191,8 @@ export function SpinWheel({ players, seed, onFinish }: GameProps) {
             <circle r="23" cy="2" fill="#000" opacity=".4" />
             <circle ref={hub} r="22" fill="url(#wh-brass)" />
             <circle r="17.5" fill="#0b1020" />
-            <text y="1" textAnchor="middle" dominantBaseline="central" className="wheel__hub" fontSize={phase === 'done' || close ? 21 : 9.6}>
-              {phase === 'done' ? players[target].emoji : close ? players[under].emoji : '한잔각'}
+            <text y="1" textAnchor="middle" dominantBaseline="central" className="wheel__hub" fontSize={phase === 'done' || close ? 21 : lang === 'ko' ? 9.6 : lang === 'ja' ? 4.6 : 5.6}>
+              {phase === 'done' ? players[target].emoji : close ? players[under].emoji : t('한잔각')}
             </text>
             <g ref={needle}>
               <path d="M-9-121Q0-127 9-121L2.6-91Q0-87-2.6-91z" fill="#000" opacity=".35" transform="translate(2 3)" />
@@ -205,12 +206,12 @@ export function SpinWheel({ players, seed, onFinish }: GameProps) {
           {say !== null ? (
             <span key={say} className="wheel__name" style={{ color: players[say].color }}>
               {players[say].name}
-              {phase === 'done' ? ' 당첨' : '?'}
+              {phase === 'done' ? t(' 당첨') : '?'}
             </span>
           ) : phase === 'spinning' ? (
-            '두구두구'
+            t('두구두구')
           ) : (
-            '누가 걸릴까'
+            t('누가 걸릴까')
           )}
         </div>
       </div>
@@ -218,11 +219,11 @@ export function SpinWheel({ players, seed, onFinish }: GameProps) {
       <div className="stage__foot">
         {phase === 'done' ? (
           <button className="btn btn--danger btn--lg" onClick={() => onFinish([players[target].id])}>
-            벌칙 뽑기
+            {t('벌칙 뽑기')}
           </button>
         ) : (
           <button className="btn btn--primary btn--lg" onClick={start} disabled={phase === 'spinning'}>
-            {phase === 'idle' ? '돌리기' : '돌아가는 중'}
+            {phase === 'idle' ? t('돌리기') : t('돌아가는 중')}
           </button>
         )}
       </div>

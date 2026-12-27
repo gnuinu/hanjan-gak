@@ -6,6 +6,7 @@ import { courseAt } from './course';
 import { dropAt, GLASS, LIFT, onBoard, TILT, TRAY, type DropPlan } from './drop';
 import { BALL_R, FIELD_H, pegScaleAt, pegXAt, type FunnelResult } from './simulate';
 import * as S from './shaders';
+import { t } from '../../i18n';
 
 /** 비스듬히 선 핀볼판, 그 아래의 벌칙잔. 그림도 모델도 여기서 만든다. */
 
@@ -107,7 +108,7 @@ export function createScene(canvas: HTMLCanvasElement, sim: FunnelResult, plan: 
     g.textBaseline = 'middle';
     g.fillStyle = 'rgba(255,214,140,0.34)';
     g.font = `${PX * 0.17}px "Black Han Sans", sans-serif`;
-    g.fillText('한잔각', courseAt(course, 0.17).center * PX, PY * 0.062);
+    g.fillText(t('한잔각'), courseAt(course, 0.17).center * PX, PY * 0.062);
     // 움직이는 핀이 다니는 홈
     for (const p of pegs) {
       if (!p.amp) continue;

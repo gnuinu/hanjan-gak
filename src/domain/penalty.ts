@@ -1,5 +1,6 @@
 import { PENALTIES } from '../data/penalties';
 import type { PartyMode, Penalty } from './types';
+import { t } from '../i18n';
 
 export interface DrawSettings {
   penaltyLevel: 1 | 2 | 3;
@@ -23,7 +24,7 @@ const FALLBACK: Penalty = {
   id: 'fallback',
   level: 1,
   isDrinking: false,
-  text: '벌칙 면제. 대신 다같이 박수 한 번',
+  text: t('벌칙 면제. 대신 다같이 박수 한 번'),
 };
 
 /**

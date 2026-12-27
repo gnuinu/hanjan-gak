@@ -9,6 +9,7 @@ import { useRound } from '../store/round';
 import { sfx } from '../ui/feedback';
 import { useWakeLock } from '../ui/useWakeLock';
 import './play.css';
+import { t } from '../i18n';
 
 /**
  * 게임과 나머지 앱 사이의 유일한 접점.
@@ -60,7 +61,7 @@ export function PlayScreen() {
           sfx.cancel();
           nav('/games');
         }}
-        aria-label="그만두기"
+        aria-label={t('그만두기')}
       >
         ✕
       </button>

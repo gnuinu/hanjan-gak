@@ -5,6 +5,7 @@ import { GameIcon, GameLabel } from '../../ui/GameIcon';
 import { explode } from '../../ui/burst';
 import { sfx } from '../../ui/feedback';
 import './bomb.css';
+import { t } from '../../i18n';
 
 /** 몇 명이든 마지막 줄이 휑하지 않은 칸 수 */
 const colsFor = (n: number) => (n === 4 ? 2 : n <= 6 || n === 9 ? 3 : 4);
@@ -85,9 +86,9 @@ export function BombCard({ players, seed, onFinish }: GameProps) {
   return (
     <div className={`stage ${phase === 'boom' ? 'bomb-flash' : ''}`}>
       <div className="stage__head">
-        <GameLabel id="bomb-card">폭탄 카드</GameLabel>
+        <GameLabel id="bomb-card">{t('폭탄 카드')}</GameLabel>
         <span className="topbar__spacer" />
-        <span className="muted">{boom ? `${opened.length}장 만에 터짐` : `터질 확률 ${Math.round(100 * odds)}%`}</span>
+        <span className="muted">{boom ? t('{0}장 만에 터짐', opened.length) : t('터질 확률 {0}%', Math.round(100 * odds))}</span>
       </div>
 
       <div className={`stage__body bomb is-${phase === 'deal' ? 'dealing' : phase}`} style={{ '--odds': odds } as CSSProperties}>
@@ -113,12 +114,12 @@ export function BombCard({ players, seed, onFinish }: GameProps) {
 
         <div className="bomb__turn" aria-live="polite">
           {phase === 'boom' ? (
-            <span className="bomb__boom-label display">터졌다!</span>
+            <span className="bomb__boom-label display">{t('터졌다!')}</span>
           ) : (
             <span key={turn} className="bomb__now">
               <span className="bomb__face" style={{ borderColor: current.color }}>{current.emoji}</span>
               <span>
-                <b style={{ color: current.color }}>{current.name}</b> {phase === 'lit' ? '어…?' : phase === 'lift' ? '두근두근' : left === 1 ? '남은 건 한 장' : '차례, 한 장 고르세요'}
+                <b style={{ color: current.color }}>{current.name}</b> {phase === 'lit' ? t('어…?') : phase === 'lift' ? t('두근두근') : left === 1 ? t('남은 건 한 장') : t('차례, 한 장 고르세요')}
               </span>
             </span>
           )}
@@ -141,7 +142,7 @@ export function BombCard({ players, seed, onFinish }: GameProps) {
                 style={{ '--i': i, '--dx': x - (cols - 1) / 2, '--bx': x - bx, '--by': y - by, '--br': `${(x - bx) * 9 + (y - by) * 7}deg` } as CSSProperties}
                 onClick={() => flip(i)}
                 disabled={isOpen || phase !== 'pick'}
-                aria-label={isOpen ? `${i + 1}번 카드, ${isBomb ? '폭탄' : '통과'}` : `${i + 1}번 카드`}
+                aria-label={isOpen ? t('{0}번 카드, {1}', i + 1, isBomb ? t('폭탄') : t('통과')) : t('{0}번 카드', i + 1)}
               >
                 <span className="bomb__inner">
                   <span className="bomb__back">
@@ -152,7 +153,7 @@ export function BombCard({ players, seed, onFinish }: GameProps) {
                     {isOpen && (
                       <>
                         {isBomb && phase === 'boom' ? <span className="bomb__loser">{who!.emoji}</span> : <GameIcon id={isBomb ? 'bomb-card' : 'glass'} />}
-                        <span className="bomb__who">{isBomb || count > 6 ? who!.name : `${who!.name} 통과`}</span>
+                        <span className="bomb__who">{isBomb || count > 6 ? who!.name : t('{0} 통과', who!.name)}</span>
                       </>
                     )}
                   </span>
@@ -166,7 +167,7 @@ export function BombCard({ players, seed, onFinish }: GameProps) {
       <div className="stage__foot bomb__foot">
         {phase === 'boom' && (
           <button className="btn btn--danger btn--lg" onClick={() => onFinish([current.id])}>
-            {current.name} 벌칙 뽑기
+            {t('{0} 벌칙 뽑기', current.name)}
           </button>
         )}
       </div>

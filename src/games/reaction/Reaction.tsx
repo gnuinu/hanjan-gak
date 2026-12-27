@@ -6,6 +6,7 @@ import { sfx } from '../../ui/feedback';
 import { GameLabel } from '../../ui/GameIcon';
 import { RankList } from '../../ui/RankList';
 import './reaction.css';
+import { t } from '../../i18n';
 
 const SPLIT_LIMIT = 4; // 5명부터는 화면 분할이 좁아져서 순차 플레이로 폴백
 
@@ -23,7 +24,7 @@ function Lamp({ on }: { on: boolean }) {
   );
 }
 
-const speak = (ms: number) => (ms < 200 ? '번개다' : ms < 280 ? '빠르다' : ms < 380 ? '무난' : ms < 550 ? '한잔했네' : '졸았다');
+const speak = (ms: number) => (ms < 200 ? t('번개다') : ms < 280 ? t('빠르다') : ms < 380 ? t('무난') : ms < 550 ? t('한잔했네') : t('졸았다'));
 
 export function Reaction({ players, seed, onFinish }: GameProps) {
   const split = players.length <= SPLIT_LIMIT;
@@ -121,15 +122,15 @@ function SplitReaction({ players, seed, onFinish }: GameProps) {
           <span className="rx-zone__state">
             {loserId === p.id
               ? reason === 'false-start'
-                ? '부정 출발'
-                : '꼴찌'
+                ? t('부정 출발')
+                : t('꼴찌')
               : times[p.id] !== undefined
-                ? `${order.indexOf(p.id) + 1}등`
+                ? t('{0}등', order.indexOf(p.id) + 1)
                 : phase === 'go'
-                  ? '지금!'
+                  ? t('지금!')
                   : phase === 'over'
-                    ? '무사'
-                    : '색이 켜지면 탭'}
+                    ? t('무사')
+                    : t('색이 켜지면 탭')}
           </span>
           {times[p.id] !== undefined && <span className="rx-zone__ms mono">{times[p.id]}ms</span>}
         </button>
@@ -138,7 +139,7 @@ function SplitReaction({ players, seed, onFinish }: GameProps) {
       {phase === 'over' && loserId && (
         <div className="rx-result">
           <button className="btn btn--danger btn--lg" onClick={() => onFinish([loserId])}>
-            {players.find((p) => p.id === loserId)!.name} 벌칙 뽑기
+            {t('{0} 벌칙 뽑기', players.find((p) => p.id === loserId)!.name)}
           </button>
         </div>
       )}
@@ -198,17 +199,17 @@ function SoloReaction({ players, seed, onFinish }: GameProps) {
     return (
       <div className="stage reaction">
         <div className="stage__head">
-          <GameLabel id="reaction">빠른 순서</GameLabel>
+          <GameLabel id="reaction">{t('빠른 순서')}</GameLabel>
         </div>
         <RankList
           rows={order.map((i) => {
             const foul = times[i] === Infinity;
-            return { player: players[i], value: foul ? '부정 출발' : `${times[i]}ms`, lost: i === worst, from: 0, width: foul ? 100 : (times[i] / slow) * 100 };
+            return { player: players[i], value: foul ? t('부정 출발') : `${times[i]}ms`, lost: i === worst, from: 0, width: foul ? 100 : (times[i] / slow) * 100 };
           })}
         />
         <div className="stage__foot rx-foot">
           <button className="btn btn--danger btn--lg" onClick={() => onFinish([loser.id])}>
-            {loser.name} 벌칙 뽑기
+            {t('{0} 벌칙 뽑기', loser.name)}
           </button>
         </div>
       </div>
@@ -219,10 +220,10 @@ function SoloReaction({ players, seed, onFinish }: GameProps) {
   return (
     <button className={`stage reaction reaction--solo is-${phase}`} style={{ '--c': player.color } as CSSProperties} onPointerDown={tap}>
       <div className="stage__head rx-solo__head">
-        <GameLabel id="reaction">반응 속도</GameLabel>
+        <GameLabel id="reaction">{t('반응 속도')}</GameLabel>
         <span className="topbar__spacer" />
         <span>
-          {turn + 1}/{players.length}번째
+          {t('{0}/{1}번째', turn + 1, players.length)}
         </span>
       </div>
       <div className="rx-solo__center">
@@ -232,15 +233,15 @@ function SoloReaction({ players, seed, onFinish }: GameProps) {
         </div>
         <Lamp on={phase === 'go'} />
         <div className="rx-solo__msg display">
-          {phase === 'brief' ? '준비되면 탭' : phase === 'wait' ? '아직…' : phase === 'go' ? '지금!' : ms === Infinity ? '부정 출발' : <span className="mono">{ms}ms</span>}
+          {phase === 'brief' ? t('준비되면 탭') : phase === 'wait' ? t('아직…') : phase === 'go' ? t('지금!') : ms === Infinity ? t('부정 출발') : <span className="mono">{ms}ms</span>}
         </div>
         <div className="rx-solo__sub">
           {phase === 'brief'
-            ? '등이 켜지는 순간 다시 탭'
+            ? t('등이 켜지는 순간 다시 탭')
             : phase === 'wait'
-              ? '등이 켜질 때까지 기다려요'
+              ? t('등이 켜질 때까지 기다려요')
               : phase === 'shown'
-                ? `${ms === Infinity ? '너무 급했다' : speak(ms)}. 탭하면 ${turn + 1 < players.length ? `${players[turn + 1].name} 차례` : '결과 보기'}`
+                ? t('{0}. 탭하면 {1}', ms === Infinity ? t('너무 급했다') : speak(ms), turn + 1 < players.length ? t('{0} 차례', players[turn + 1].name) : t('결과 보기'))
                 : '\u00a0'}
         </div>
       </div>

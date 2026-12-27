@@ -1,11 +1,12 @@
 import type { GameModule } from '../../domain/game';
 import { StopFive } from './StopFive';
+import { t } from '../../i18n';
 
 export const stopFive: GameModule = {
   meta: {
     id: 'stop-five',
-    title: '5초 정지',
-    tagline: '제일 많이 빗나간 사람이 마신다',
+    title: t('5초 정지'),
+    tagline: t('제일 많이 빗나간 사람이 마신다'),
     emoji: '⏱️',
     minPlayers: 2,
     maxPlayers: 12,

@@ -4,6 +4,7 @@ import { useSpin } from '../ui/useSpin';
 import { burstFrom } from '../ui/burst';
 import { sfx } from '../ui/feedback';
 import './bottle.css';
+import { lang, t } from '../i18n';
 
 /** 자리 고리의 반지름과 칸 사이 틈(도). 그림 크기는 200x200 이다 */
 const RING = 83;
@@ -92,7 +93,7 @@ export function BottleTable({ players }: { players: Player[] }) {
           ))}
         </svg>
 
-        <button className="bt__spin" onClick={go} aria-label="병 돌리기">
+        <button className="bt__spin" onClick={go} aria-label={t('병 돌리기')}>
           <svg ref={bottle} className="bt__bottle" viewBox="0 0 60 200" aria-hidden="true">
             <defs>
               <linearGradient id="bt-glass">
@@ -107,8 +108,8 @@ export function BottleTable({ players }: { players: Player[] }) {
             <path d="M19 8h22M19 13h22M19 18h22" stroke="#a9a28c" strokeWidth="1.5" />
             <path d="M6 104h48v64H6z" fill="#f6f0dd" />
             <path d="M6 104h48v5H6zM6 163h48v5H6z" fill="#ffb020" />
-            <text x="30" y="136" transform="rotate(90 30 136)" textAnchor="middle" dominantBaseline="central" fontFamily="'Black Han Sans', sans-serif" fontSize="19" fill="#1c6b41">
-              한잔각
+            <text x="30" y="136" transform="rotate(90 30 136)" textAnchor="middle" dominantBaseline="central" fontFamily="'Black Han Sans', sans-serif" fontSize={lang === 'ko' ? 19 : lang === 'ja' ? 8 : 9.5} fontWeight="900" fill="#1c6b41">
+              {t('한잔각')}
             </text>
             <path d="M14 92v92" stroke="#dcffe9" strokeOpacity=".5" strokeWidth="3.5" strokeLinecap="round" />
           </svg>
@@ -137,7 +138,7 @@ export function BottleTable({ players }: { players: Player[] }) {
       </div>
 
       <p className="bt__say" aria-live="polite">
-        {busy ? '빙글빙글 돌아가는 중' : picked === null ? '병을 누르면 한 사람을 가리켜요' : <b style={{ color: players[picked].color }}>{players[picked].name} 당첨!</b>}
+        {busy ? t('빙글빙글 돌아가는 중') : picked === null ? t('병을 누르면 한 사람을 가리켜요') : <b style={{ color: players[picked].color }}>{t('{0} 당첨!', players[picked].name)}</b>}
       </p>
     </div>
   );

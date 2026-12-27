@@ -5,6 +5,7 @@ import { GameLabel } from '../../ui/GameIcon';
 import { burstFrom } from '../../ui/burst';
 import { sfx } from '../../ui/feedback';
 import './touch.css';
+import { t } from '../../i18n';
 
 const HOLD_MS = 3000;
 /** 불빛이 손가락 사이를 옮겨 다니는 횟수와 시간 */
@@ -144,15 +145,15 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
   return (
     <div className="stage">
       <div className="stage__head">
-        <GameLabel id="touch-roulette">손가락 룰렛</GameLabel>
+        <GameLabel id="touch-roulette">{t('손가락 룰렛')}</GameLabel>
         <span className="topbar__spacer" />
         {!done && progress < 1 && (
           <div className="seg">
             <button className={mode === 'one' ? 'is-on' : ''} onClick={() => setMode('one')}>
-              당첨 1명
+              {t('당첨 1명')}
             </button>
             <button className={mode === 'teams' ? 'is-on' : ''} onClick={() => setMode('teams')}>
-              팀 나누기
+              {t('팀 나누기')}
             </button>
           </div>
         )}
@@ -180,9 +181,9 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
                 </span>
               );
             })}
-            <div className="display touch__guide-big">다같이 손가락을 대세요</div>
+            <div className="display touch__guide-big">{t('다같이 손가락을 대세요')}</div>
             <div className="muted">
-              {window.matchMedia('(any-pointer: coarse)').matches ? '두 명 이상, 3초 동안 그대로' : '여러 손가락이 닿아야 해서 휴대폰이나 태블릿에서 할 수 있어요'}
+              {window.matchMedia('(any-pointer: coarse)').matches ? t('두 명 이상, 3초 동안 그대로') : t('여러 손가락이 닿아야 해서 휴대폰이나 태블릿에서 할 수 있어요')}
             </div>
           </div>
         )}
@@ -219,7 +220,7 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
           <div className="touch__teams">
             {teams.map((team, i) => (
               <div className="touch__team" key={i}>
-                <div className="touch__team-h display">{i === 0 ? 'A팀' : 'B팀'}</div>
+                <div className="touch__team-h display">{i === 0 ? t('A팀') : t('B팀')}</div>
                 {team.map((idx) => (
                   <div key={idx} style={{ color: players[idx].color }}>
                     {players[idx].emoji} {players[idx].name}
@@ -231,7 +232,7 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
         )}
 
         {!done && dots.length > 0 && (
-          <div className="touch__say display">{progress >= 1 ? '누구냐…' : dots.length < 2 ? '한 명 더!' : '떼지 마세요'}</div>
+          <div className="touch__say display">{progress >= 1 ? t('누구냐…') : dots.length < 2 ? t('한 명 더!') : t('떼지 마세요')}</div>
         )}
       </div>
 
@@ -241,17 +242,17 @@ export function TouchRoulette({ players, seed, onFinish }: GameProps) {
             className="btn btn--danger btn--lg"
             onClick={() => onFinish([players[picked].id])}
           >
-            {players[picked].name} 당첨, 벌칙 뽑기
+            {t('{0} 당첨, 벌칙 뽑기', players[picked].name)}
           </button>
         )}
         {teams && sheet && (
           <button className="btn btn--ghost btn--lg" onClick={() => onFinish([])}>
-            팀 확인 완료
+            {t('팀 확인 완료')}
           </button>
         )}
         {!done && progress < 1 && (
           <button className="btn btn--quiet" onClick={() => setDots([])}>
-            손가락 초기화
+            {t('손가락 초기화')}
           </button>
         )}
       </div>

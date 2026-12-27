@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { sfx } from './feedback';
 import { GameIcon } from './GameIcon';
 import './countdown.css';
+import { t } from '../i18n';
 
 const BULBS = 24;
 
@@ -42,7 +43,7 @@ export function Countdown({ icon, title, tagline, from = 3, onDone }: Props) {
           })}
         </svg>
         <div key={n} className={`countdown__num display ${n > 0 ? '' : 'is-go'}`}>
-          {n > 0 ? n : '출발!'}
+          {n > 0 ? n : t('출발!')}
         </div>
       </div>
     </div>

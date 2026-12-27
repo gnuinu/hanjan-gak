@@ -3,6 +3,7 @@ import { B, BONES, FOOTFALLS, poseHorse, type Mood } from './gait';
 import { buildHorse } from './model';
 import { sample, TRACK_M, type RacePlan } from './track';
 import * as S from './shaders';
+import { t } from '../../i18n';
 
 /** 야간 경마장을 WebGL2 로 그린다. 라이브러리는 쓰지 않는다. */
 
@@ -350,7 +351,7 @@ export function createScene(canvas: HTMLCanvasElement, plan: RacePlan, colors: s
     g.font = `78px ${DISPLAY}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    for (const x of [190, 512, 834]) g.fillText('결승', x, 68);
+    for (const x of [190, 512, 834]) g.fillText(t('결승'), x, 68, 290);
     banner.upload();
   };
   // 관중석 앞벽을 따라 흐르는 광고판
@@ -362,9 +363,9 @@ export function createScene(canvas: HTMLCanvasElement, plan: RacePlan, colors: s
     g.font = `58px ${DISPLAY}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    ['한잔각', '꼴찌가 마신다', '물도 한 잔', '한잔각', '끝까지 모른다', '안주 먼저'].forEach((t, i) => {
+    [t('한잔각'), t('꼴찌가 마신다'), t('물도 한 잔'), t('한잔각'), t('끝까지 모른다'), t('안주 먼저')].forEach((line, i) => {
       g.fillStyle = ['#ffb020', '#f4f0e6', '#4ea8ff', '#ffb020', '#f4f0e6', '#ff7ab8'][i];
-      g.fillText(t, 170 + i * 341, 50, 320);
+      g.fillText(line, 170 + i * 341, 50, 320);
     });
     strip.upload();
   };
@@ -380,7 +381,7 @@ export function createScene(canvas: HTMLCanvasElement, plan: RacePlan, colors: s
     g.textBaseline = 'middle';
     g.fillStyle = '#ffb020';
     g.font = `92px ${DISPLAY}`;
-    g.fillText('한잔각 경마장', 512, 92, 960);
+    g.fillText(t('한잔각 경마장'), 512, 92, 960);
     g.fillStyle = '#fff1cf';
     g.font = `108px ${DISPLAY}`;
     g.fillText(line, 512, 222, 960);
@@ -392,14 +393,14 @@ export function createScene(canvas: HTMLCanvasElement, plan: RacePlan, colors: s
   };
   paintBanner();
   paintStrip();
-  paintBoard('곧 출발합니다');
+  paintBoard(t('곧 출발합니다'));
   void document.fonts?.load(`40px ${DISPLAY}`, '한잔각 결승 꼴찌가 마신다 물도 끝까지 모른다 안주 먼저').then(() => {
     if (dead) return;
     paintBanner();
     paintStrip();
-    const t = boardText;
+    const line = boardText;
     boardText = '';
-    paintBoard(t);
+    paintBoard(line);
   });
 
   // ─── 움직이는 것 ───────────────────────────────────────────
@@ -669,7 +670,7 @@ export function createScene(canvas: HTMLCanvasElement, plan: RacePlan, colors: s
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
     gl.bindVertexArray(quadV);
-    paintBoard(fr.mode === 'gate' ? '곧 출발합니다' : fr.mode === 'done' ? `우승 ${names[fr.winner]}` : `선두 ${names[nose.indexOf(lead)]}`);
+    paintBoard(fr.mode === 'gate' ? t('곧 출발합니다') : fr.mode === 'done' ? t('우승 {0}', names[fr.winner]) : t('선두 {0}', names[nose.indexOf(lead)]));
     sign(board.t, [boardX, 19.6, standZ - 2.55], [12.1, 0, 0], [0, 3.75, 0], 1.05);
     for (let x = standFrom + 15; x < standTo; x += 30) sign(strip.t, [x, 0.82, standZ + 0.24], [15, 0, 0], [0, 0.7, 0], 0.8);
     const midZ = (nearRail - farRail) / 2;

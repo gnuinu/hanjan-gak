@@ -1,11 +1,12 @@
 import type { GameModule } from '../../domain/game';
 import { Reaction } from './Reaction';
+import { t } from '../../i18n';
 
 export const reaction: GameModule = {
   meta: {
     id: 'reaction',
-    title: '반응 속도',
-    tagline: '제일 느린 사람이 마신다',
+    title: t('반응 속도'),
+    tagline: t('제일 느린 사람이 마신다'),
     emoji: '⚡',
     minPlayers: 2,
     maxPlayers: 12,

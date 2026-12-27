@@ -12,6 +12,7 @@ import {
   type NunchiState,
 } from './judge';
 import './nunchi.css';
+import { t } from '../../i18n';
 
 /**
  * 이 안에 들어온 입력은 "동시에 외쳤다"로 본다.
@@ -137,8 +138,8 @@ export function Nunchi({ players, onFinish }: GameProps) {
     return (
       <Countdown
         icon="nunchi"
-        title="눈치게임"
-        tagline="아무나, 아무 때나. 겹치면 같이 죽는다"
+        title={t('눈치게임')}
+        tagline={t('아무나, 아무 때나. 겹치면 같이 죽는다')}
         onDone={() => {
           startedAt.current = performance.now();
           setPhase('play');
@@ -153,23 +154,23 @@ export function Nunchi({ players, onFinish }: GameProps) {
   return (
     <div className={`stage nunchi ${over ? 'is-over' : ''} ${touch ? 'is-touch' : ''}`}>
       <div className="stage__head">
-        <GameLabel id="nunchi">눈치게임</GameLabel>
-        <span className="nc-left">{left.length}명 남음</span>
+        <GameLabel id="nunchi">{t('눈치게임')}</GameLabel>
+        <span className="nc-left">{t('{0}명 남음', left.length)}</span>
       </div>
 
       <div className="nc-board">
         {over ? (
           <div className="nc-verdict">
             <div className="nc-verdict__label display">
-              {state.status === 'collision' ? '동시에 외쳤다' : '혼자 남았다'}
+              {state.status === 'collision' ? t('동시에 외쳤다') : t('혼자 남았다')}
             </div>
             <div className="nc-verdict__who display">
               {state.losers.map((i) => players[i].name).join(', ')}
             </div>
             <div className="hint">
               {state.status === 'collision'
-                ? `${nextNumber(state)}번을 같이 불렀다`
-                : `${total - 1}번까지 나가는 동안 끝내 손이 안 나갔다`}
+                ? t('{0}번을 같이 불렀다', nextNumber(state))
+                : t('{0}번까지 나가는 동안 끝내 손이 안 나갔다', total - 1)}
             </div>
           </div>
         ) : (
@@ -198,7 +199,7 @@ export function Nunchi({ players, onFinish }: GameProps) {
                 {nextNumber(state)}
               </div>
             </div>
-            <div className="nc-next__label">{state.called.length ? `${players[state.called[state.called.length - 1]].name} ${state.called.length}!` : '먼저 외치는 사람이 1'}</div>
+            <div className="nc-next__label">{state.called.length ? `${players[state.called[state.called.length - 1]].name} ${state.called.length}!` : t('먼저 외치는 사람이 1')}</div>
           </>
         )}
       </div>
@@ -219,7 +220,7 @@ export function Nunchi({ players, onFinish }: GameProps) {
               {touch ? <span className="nc-seat__face">{p.emoji}</span> : <span className="nc-seat__key mono">{keys[i].toUpperCase()}</span>}
               <span className="nc-seat__name">{touch ? p.name : <><i className="nc-seat__mini">{p.emoji}</i> {p.name}</>}</span>
               <span className="nc-seat__state">
-                {lost ? '걸림' : order >= 0 ? fmt(times[order]) : over ? '무사' : '눈치 보는 중'}
+                {lost ? t('걸림') : order >= 0 ? fmt(times[order]) : over ? t('무사') : t('눈치 보는 중')}
               </span>
             </button>
           );
@@ -229,7 +230,7 @@ export function Nunchi({ players, onFinish }: GameProps) {
       {over && (
         <div className="stage__foot">
           <button className="btn btn--danger btn--lg" onClick={() => finish(state.losers)}>
-            {state.losers.map((i) => players[i].name).join(', ')} 벌칙 뽑기
+            {t('{0} 벌칙 뽑기', state.losers.map((i) => players[i].name).join(', '))}
           </button>
         </div>
       )}
@@ -238,7 +239,7 @@ export function Nunchi({ players, onFinish }: GameProps) {
 }
 
 function fmt(ms: number | undefined): string {
-  return ms === undefined ? '' : `${(ms / 1000).toFixed(1)}초`;
+  return ms === undefined ? '' : t('{0}초', (ms / 1000).toFixed(1));
 }
 
 // ─── 시작 전 안내 ────────────────────────────────────────────
@@ -255,12 +256,12 @@ function Brief({
 }) {
   return (
     <div className="stage nunchi-brief">
-      <div className="nc-brief__title display">눈치게임</div>
+      <div className="nc-brief__title display">{t('눈치게임')}</div>
       <ol className="nc-brief__rules">
-        <li>순서 없이, 아무나 다음 숫자를 외친다. {touch ? '화면에서 자기 칸을' : '자기 키를'} 누르면 외친 것이다.</li>
-        <li>두 명 이상이 동시에 누르면 그 사람들이 전부 걸린다.</li>
+        <li>{t('순서 없이, 아무나 다음 숫자를 외친다. {0} 누르면 외친 것이다.', touch ? t('화면에서 자기 칸을') : t('자기 키를'))}</li>
+        <li>{t('두 명 이상이 동시에 누르면 그 사람들이 전부 걸린다.')}</li>
         <li>
-          <b>{players.length - 1}</b>번까지 나가면, 끝까지 안 누른 한 명이 걸린다.
+          <b>{players.length - 1}</b>{t('번까지 나가면, 끝까지 안 누른 한 명이 걸린다.')}
         </li>
       </ol>
 
@@ -275,11 +276,11 @@ function Brief({
         ))}
       </div>
 
-      <div className="hint center">{touch ? '폰을 가운데 놓고, 각자 자기 칸 위에 손가락을 준비한다.' : '키보드 앞에 둘러앉아 각자 자기 키에 손가락을 올린다.'}</div>
+      <div className="hint center">{touch ? t('폰을 가운데 놓고, 각자 자기 칸 위에 손가락을 준비한다.') : t('키보드 앞에 둘러앉아 각자 자기 키에 손가락을 올린다.')}</div>
 
       <div className="stage__foot">
         <button className="btn btn--primary btn--lg" onClick={onStart}>
-          시작 {!touch && <span className="nc-brief__space mono">Space</span>}
+          {t('시작')}{' '}{!touch && <span className="nc-brief__space mono">Space</span>}
         </button>
       </div>
     </div>

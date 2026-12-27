@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import './flip.css';
+import { t } from '../i18n';
 
-const GLYPHS = '가나다라마바사아자차카타파하강진운수대통령각한잔';
+const GLYPHS = t('가나다라마바사아자차카타파하강진운수대통령각한잔');
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&

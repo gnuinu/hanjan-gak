@@ -11,6 +11,7 @@ import { burstFrom } from '../ui/burst';
 import { FlipText } from '../ui/FlipText';
 import { sfx } from '../ui/feedback';
 import './result.css';
+import { t } from '../i18n';
 
 export function ResultScreen() {
   const nav = useNavigate();
@@ -58,7 +59,7 @@ export function ResultScreen() {
             <span key={p.id} className="result__face" style={{ borderColor: p.color }}>{p.emoji}</span>
           ))}
         </div>
-        <GameLabel id={last.gameId}>{game?.meta.title}에서 걸렸습니다</GameLabel>
+        <GameLabel id={last.gameId}>{t('{0}에서 걸렸습니다', game?.meta.title)}</GameLabel>
 
         <div className="result__names">
           {losers.map((p) => (
@@ -79,16 +80,16 @@ export function ResultScreen() {
           {revealed ? (
             <div className="penalty__face">
               <span className={`penalty__level lv${last.penalty.level}`}>
-                {['순함', '보통', '매움'][last.penalty.level - 1]}
-                {last.penalty.isDrinking ? ', 음주' : ''}
+                {[t('순함'), t('보통'), t('매움')][last.penalty.level - 1]}
+                {last.penalty.isDrinking ? t(', 음주') : ''}
               </span>
               <span className="penalty__text">{last.penalty.text}</span>
             </div>
           ) : (
             <div className="penalty__back" style={{ transform: 'rotateY(180deg)' }}>
               <GameIcon id="glass" size={56} />
-              <span className="display">벌칙 카드</span>
-              <span className="penalty__cue">눌러서 뒤집기</span>
+              <span className="display">{t('벌칙 카드')}</span>
+              <span className="penalty__cue">{t('눌러서 뒤집기')}</span>
             </div>
           )}
         </motion.button>
@@ -96,21 +97,21 @@ export function ResultScreen() {
 
       <div className="screen__foot">
         <Button size="lg" onClick={() => nav(`/play/${last.gameId}`)}>
-          한 판 더
+          {t('한 판 더')}
         </Button>
         <div className="row" style={{ gap: 10 }}>
           <Button variant="ghost" onClick={() => nav('/games')}>
-            다른 게임
+            {t('다른 게임')}
           </Button>
           <Button variant="ghost" onClick={() => nav('/stats')}>
-            오늘의 기록
+            {t('오늘의 기록')}
           </Button>
         </div>
         <button className="btn btn--quiet" onClick={reroll}>
-          벌칙 다시 뽑기
+          {t('벌칙 다시 뽑기')}
         </button>
         <p className="hint center">
-          내키지 않는 벌칙은 그냥 넘겨도 됩니다.
+          {t('내키지 않는 벌칙은 그냥 넘겨도 됩니다.')}
         </p>
       </div>
     </div>

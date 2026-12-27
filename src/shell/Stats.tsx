@@ -5,6 +5,7 @@ import { useSession } from '../store/session';
 import { Button } from '../ui/Button';
 import { TopBar } from '../ui/TopBar';
 import './stats.css';
+import { t } from '../i18n';
 
 export function Stats() {
   const nav = useNavigate();
@@ -17,25 +18,25 @@ export function Stats() {
 
   return (
     <div className="screen">
-      <TopBar title="오늘의 기록" onBack={() => nav('/games')} />
+      <TopBar title={t('오늘의 기록')} onBack={() => nav('/games')} />
 
       <div className="screen__body stack">
         {stats.totalRounds === 0 ? (
           <p className="hint center" style={{ paddingTop: 40 }}>
-            아직 한 판도 안 했습니다.
+            {t('아직 한 판도 안 했습니다.')}
           </p>
         ) : (
           <>
             <div className="stats__head card">
               <div>
                 <div className="stats__big mono">{stats.totalRounds}</div>
-                <div className="hint">총 판 수</div>
+                <div className="hint">{t('총 판 수')}</div>
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div className="stats__big">
                   {stats.mostBusted ? `${stats.mostBusted.emoji} ${stats.mostBusted.name}` : '-'}
                 </div>
-                <div className="hint">오늘의 제물</div>
+                <div className="hint">{t('오늘의 제물')}</div>
               </div>
             </div>
 
@@ -60,7 +61,7 @@ export function Stats() {
 
             {stats.untouched.length > 0 && (
               <p className="hint">
-                한 번도 안 걸린 사람: {stats.untouched.map((p) => p.name).join(', ')}
+                {t('한 번도 안 걸린 사람: {0}', stats.untouched.map((p) => p.name).join(', '))}
               </p>
             )}
 
@@ -70,7 +71,7 @@ export function Stats() {
                   <span>
                     {findGame(gameId)?.meta.title ?? gameId}
                   </span>
-                  <span className="mono muted">{count}판</span>
+                  <span className="mono muted">{t('{0}판', count)}</span>
                 </div>
               ))}
             </div>
@@ -80,18 +81,18 @@ export function Stats() {
 
       <div className="screen__foot">
         <Button size="lg" onClick={() => nav('/games')}>
-          계속하기
+          {t('계속하기')}
         </Button>
         <Button
           variant="quiet"
           onClick={() => {
-            if (confirm('기록을 지우고 새 자리를 시작할까요?')) {
+            if (confirm(t('기록을 지우고 새 자리를 시작할까요?'))) {
               newParty();
               nav('/games');
             }
           }}
         >
-          새 자리 시작 (기록 초기화)
+          {t('새 자리 시작 (기록 초기화)')}
         </Button>
       </div>
     </div>

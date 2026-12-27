@@ -18,6 +18,7 @@ import {
   verdictOf,
 } from './judge';
 import './stop.css';
+import { t } from '../../i18n';
 
 /** 시작 탭이 튀어서 곧바로 멈춰 버리는 걸 막는다 */
 const GUARD_MS = 300;
@@ -155,15 +156,15 @@ export function StopFive({ players, onFinish }: GameProps) {
     return (
       <div className="stage stop stop--done">
         <div className="stage__head">
-          <GameLabel id="stop-five">5초에 가까운 순서</GameLabel>
+          <GameLabel id="stop-five">{t('5초에 가까운 순서')}</GameLabel>
         </div>
         <RankList
           middle
           head={
             <div className="stop__axis" aria-hidden="true">
-              <span>빨랐다</span>
-              <b>5초</b>
-              <span>늦었다</span>
+              <span>{t('빨랐다')}</span>
+              <b>{t('5초')}</b>
+              <span>{t('늦었다')}</span>
             </div>
           }
           rows={order.map((i) => {
@@ -171,7 +172,7 @@ export function StopFive({ players, onFinish }: GameProps) {
             const gap = (ms - TARGET_MS) / span;
             return {
               player: players[i],
-              value: isTimeout(ms) ? '시간 초과' : `${formatSec(ms)}초`,
+              value: isTimeout(ms) ? t('시간 초과') : t('{0}초', formatSec(ms)),
               sub: isTimeout(ms) ? '' : formatGap(ms),
               lost: lost.includes(i),
               from: 50 + Math.min(0, gap) * 50,
@@ -182,7 +183,7 @@ export function StopFive({ players, onFinish }: GameProps) {
         />
         <div className="stage__foot">
           <button className="btn btn--danger btn--lg" onClick={() => onFinish(lost.map((i) => players[i].id))}>
-            {lost.map((i) => players[i].name).join(', ')} 벌칙 뽑기
+            {t('{0} 벌칙 뽑기', lost.map((i) => players[i].name).join(', '))}
           </button>
         </div>
       </div>
@@ -197,10 +198,10 @@ export function StopFive({ players, onFinish }: GameProps) {
   const body = (
     <>
       <div className="stage__head stop__head">
-        <GameLabel id="stop-five">5초 정지</GameLabel>
+        <GameLabel id="stop-five">{t('5초 정지')}</GameLabel>
         <span className="topbar__spacer" />
         <span className="muted">
-          {turn + 1}/{players.length}번째
+          {t('{0}/{1}번째', turn + 1, players.length)}
         </span>
       </div>
 
@@ -215,19 +216,19 @@ export function StopFive({ players, onFinish }: GameProps) {
         <div className="stop__say">
           {phase === 'brief' ? (
             <>
-              <div className="stop__cue display">탭하면 시작</div>
-              <div className="stop__target">{formatSec(TARGET_MS)}초에 다시 탭</div>
+              <div className="stop__cue display">{t('탭하면 시작')}</div>
+              <div className="stop__target">{t('{0}초에 다시 탭', formatSec(TARGET_MS))}</div>
             </>
           ) : phase === 'run' ? (
             <>
               {/* 가린 뒤에는 화면에 아무 박자도 두지 않는다. 깜빡이는 게 하나라도
                   있으면 그걸 세면서 맞추게 돼서 게임이 아니게 된다. */}
               <div className="stop__cue display mono">{blind ? '??' : formatSec(shown)}</div>
-              <div className="stop__target">{blind ? `감으로 ${formatSec(TARGET_MS)}초에 탭` : '2초까지만 보인다'}</div>
+              <div className="stop__target">{blind ? t('감으로 {0}초에 탭', formatSec(TARGET_MS)) : t('2초까지만 보인다')}</div>
             </>
           ) : (
             <>
-              <div className="stop__cue display mono is-result">{isTimeout(last) && settled ? '시간 초과' : `${formatSec(swept)}초`}</div>
+              <div className="stop__cue display mono is-result">{isTimeout(last) && settled ? t('시간 초과') : t('{0}초', formatSec(swept))}</div>
               <div className={`stop__verdict ${settled ? 'is-in' : ''}`}>
                 {!isTimeout(last) && <span className="mono">{formatGap(last)}</span>}
                 <b>{verdictOf(last)}</b>
@@ -245,14 +246,14 @@ export function StopFive({ players, onFinish }: GameProps) {
         {body}
         <div className="stage__foot stop__foot">
           <button className="btn btn--primary btn--lg" onClick={next} disabled={!settled}>
-            {turn + 1 >= players.length ? '결과 보기' : `다음은 ${players[turn + 1].name}`}
+            {turn + 1 >= players.length ? t('결과 보기') : t('다음은 {0}', players[turn + 1].name)}
           </button>
         </div>
       </div>
     );
   }
   return (
-    <button className="stage stop stop--play" onPointerDown={press} aria-label={phase === 'brief' ? '탭해서 시작' : '탭해서 정지'}>
+    <button className="stage stop stop--play" onPointerDown={press} aria-label={phase === 'brief' ? t('탭해서 시작') : t('탭해서 정지')}>
       {body}
       <div className="stop__foot" />
     </button>

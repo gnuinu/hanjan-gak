@@ -12,6 +12,31 @@
   margin-left: -10px;
 }
 
+/* 지구본만 보이고, 누르면 기기의 언어 목록이 열린다 */
+.home__lang {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  color: var(--muted);
+}
+.home__lang select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+.home__lang:has(:focus-visible) {
+  outline: 2px solid var(--amber);
+  border-radius: 50%;
+}
+.home__lang option {
+  color: #111;
+}
+
 .home__body {
   display: flex;
   flex-direction: column;
@@ -27,6 +52,10 @@
   text-align: center;
   color: var(--amber);
   letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+:lang(ja) .home__logo {
+  font-size: clamp(28px, 8.4vw, 40px);
 }
 .home__badges {
   display: flex;

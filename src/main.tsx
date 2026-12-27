@@ -4,6 +4,9 @@ import { createRoot } from 'react-dom/client';
 // (.stage 의 display:flex 를 게임 화면이 grid 로 덮어쓰는 식)
 import './styles/global.css';
 import { App } from './App';
+import { applyLang, t } from './i18n';
+
+applyLang(t('한잔각'));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
