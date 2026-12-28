@@ -9,11 +9,13 @@ import { funnelDrop } from './funnel-drop';
 import { coupleBalance } from './couple-balance';
 import { nunchi } from './nunchi';
 import { stopFive } from './stop-five';
+import { ladder } from './ladder';
 
 // 게임 추가는 여기 한 줄이면 끝난다. 셸 코드는 건드리지 않는다.
 export const GAMES: GameModule[] = [
   horseRace,
   touchRoulette,
+  ladder,
   bombCard,
   reaction,
   spinWheel,

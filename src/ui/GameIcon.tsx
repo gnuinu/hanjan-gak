@@ -84,6 +84,14 @@ const ART: Record<string, ReactNode> = {
       <path d="M29.5 19.5h-9l-.8 7.5c4-1.6 6.3-.2 6.3 2.2 0 2.7-3.5 3.6-6.3 1.8" fill="none" stroke="#1b2140" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
     </>
   ),
+  ladder: (
+    <>
+      <path d="M9 4v40M24 4v40M39 4v40" stroke="#a8733c" strokeWidth="4.5" strokeLinecap="round" />
+      <path d="M9 14h15M24 23h15M9 32h15" stroke="#a8733c" strokeWidth="4.5" />
+      <path d="M9 5v9h15v9h15v20" fill="none" stroke="#ffb020" strokeWidth="4.5" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx="39" cy="42" r="5.5" fill="#e4483c" />
+    </>
+  ),
   'couple-balance': (
     <>
       <path d="M24 44S3 32 3 17C3 9 9 5 15 5c4 0 7 2 9 5z" fill="#ff7ab8" />
