@@ -140,6 +140,9 @@
   max-width: 560px;
   margin: 0 auto;
 }
+.stage:has(> .ladder) .gamelabel {
+  white-space: nowrap;
+}
 .ladder__count {
   display: inline-flex;
   align-items: center;
@@ -160,6 +163,16 @@
 .ladder__count b {
   min-width: 62px;
   text-align: center;
+}
+
+@media (max-width: 380px) {
+  .ladder__count button {
+    width: 38px;
+  }
+  .ladder__count b {
+    min-width: 54px;
+    font-size: 14px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
